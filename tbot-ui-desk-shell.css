@@ -98,6 +98,20 @@ body.tbot-ui-page .module-panel[data-panel="talk"] .panel-eyebrow{display:none}
 body.tbot-ui-page .module-panel[data-panel="health"]>p,
 body.tbot-ui-page .module-panel[data-panel="talk"]>p{margin:2px 28px 0;color:var(--desk-muted)}
 body.tbot-ui-page .desk-health{padding:8px 24px 0}
+body.tbot-ui-page .desk-consoles{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+body.tbot-ui-page .desk-console{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:34px;
+  padding:8px 12px;
+  background:var(--desk-accent);
+  color:#fff;
+  font-size:13px;
+  font-weight:700;
+  text-decoration:none;
+}
+body.tbot-ui-page .desk-console:hover{background:#163028}
 body.tbot-ui-page .desk-status{background:#fff;border-color:var(--desk-line);border-radius:0}
 body.tbot-ui-page #desk-qr-hold,
 body.tbot-ui-page .desk-qr img{border-color:var(--desk-line);border-radius:0;background:var(--desk-canvas)}
