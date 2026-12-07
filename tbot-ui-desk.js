@@ -85,6 +85,33 @@
       if (error && error.message !== "unauthorized") note("The shared thread is unavailable.", true);
     });
   }
+  function laptopRows(laptop) {
+    if (!laptop || !laptop.data_api) {
+      return [{ key: "laptop", tier: "gray", line: "This PC: not measured" }];
+    }
+    var api = laptop.data_api;
+    var rows = [{
+      key: "laptop_data_api",
+      tier: api.up ? "green" : "red",
+      line: "This PC data api " + (api.port || "") + " " + (api.up ? "up" : "down")
+    }];
+    (Array.isArray(laptop.gateway) ? laptop.gateway : []).forEach(function (row) {
+      var unused = row.expected === false;
+      var name = unused ? "not used" : (row.up ? "up" : "down");
+      rows.push({
+        key: "laptop_gateway",
+        tier: unused ? "yellow" : (row.up ? "green" : "red"),
+        line: "This PC gateway " + (row.port || "") + " " + name
+      });
+    });
+    var tail = Array.isArray(laptop.log_tail) ? laptop.log_tail : [];
+    rows.push({
+      key: "laptop_log",
+      tier: tail.length ? "yellow" : "gray",
+      line: tail.length ? ("This PC log: " + tail[tail.length - 1]) : "This PC offline log: no lines"
+    });
+    return rows;
+  }
   function paintRows(data) {
     var host = el("desk-health-rows");
     var summary = el("desk-health-summary");
@@ -99,6 +126,7 @@
         rows.push({ key: "aws_gateway", tier: row.expected === false ? "yellow" : (row.up ? "green" : "red"), line: "AWS gateway " + (row.port || "") + " " + stateName });
       });
     }
+    rows = laptopRows(data.laptop).concat(rows);
     host.textContent = "";
     var worst = "green";
     rows.forEach(function (row) {
