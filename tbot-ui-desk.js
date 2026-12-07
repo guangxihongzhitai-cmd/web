@@ -168,13 +168,13 @@
     var node = el("desk-duty-state");
     var current = node && node.getAttribute("data-duty") === "grokbot" ? "grokbot" : "cursor";
     var next = current === "grokbot" ? "cursor" : "grokbot";
-    paintDuty(next);
     post("/api/ui/owner/duty", { duty: next }).then(function (data) {
       if (!data || data.ok === false) {
         paintDuty(current);
         return;
       }
       paintDuty(data.duty || next);
+      loadHealth(false);
     }).catch(function (error) {
       if (!error || error.message !== "unauthorized") paintDuty(current);
     });
