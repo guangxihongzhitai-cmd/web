@@ -155,6 +155,29 @@
     if (summary) {
       summary.textContent = worst === "red" ? "Overview · Needs attention" : (worst === "yellow" ? "Overview · Degraded" : (rows.length ? "Overview · OK" : "Overview · Probing"));
     }
+    paintDuty(data.duty);
+  }
+  function paintDuty(duty) {
+    var node = el("desk-duty-state");
+    var who = duty === "grokbot" ? "grokbot" : "cursor";
+    if (!node) return;
+    node.setAttribute("data-duty", who);
+    node.textContent = who + " online";
+  }
+  function switchDuty() {
+    var node = el("desk-duty-state");
+    var current = node && node.getAttribute("data-duty") === "grokbot" ? "grokbot" : "cursor";
+    var next = current === "grokbot" ? "cursor" : "grokbot";
+    paintDuty(next);
+    post("/api/ui/owner/duty", { duty: next }).then(function (data) {
+      if (!data || data.ok === false) {
+        paintDuty(current);
+        return;
+      }
+      paintDuty(data.duty || next);
+    }).catch(function (error) {
+      if (!error || error.message !== "unauthorized") paintDuty(current);
+    });
   }
   function paintQr(data) {
     var image = el("desk-qr");
@@ -244,6 +267,8 @@
   }
   var refresh = el("desk-qr-refresh");
   if (refresh) refresh.addEventListener("click", function () { loadHealth(true); });
+  var dutySwitch = el("desk-duty-switch");
+  if (dutySwitch) dutySwitch.addEventListener("click", switchDuty);
   var form = el("desk-form");
   if (form) form.addEventListener("submit", send);
   window.addEventListener("hashchange", tick);

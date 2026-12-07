@@ -98,6 +98,10 @@ body.tbot-ui-page .module-panel[data-panel="talk"] .panel-eyebrow{display:none}
 body.tbot-ui-page .module-panel[data-panel="health"]>p,
 body.tbot-ui-page .module-panel[data-panel="talk"]>p{margin:2px 28px 0;color:var(--desk-muted)}
 body.tbot-ui-page .desk-health{padding:8px 24px 0}
+body.tbot-ui-page .desk-duty{margin:10px 0 12px;padding:10px 12px;border:1px solid var(--desk-line);background:var(--desk-paper)}
+body.tbot-ui-page .desk-duty-kicker{margin:0;color:var(--desk-muted);font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+body.tbot-ui-page #desk-duty-state{margin:4px 0 8px;color:var(--desk-accent);font-size:16px;font-weight:700}
+body.tbot-ui-page #desk-duty-switch{min-width:88px}
 body.tbot-ui-page .desk-consoles{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 body.tbot-ui-page .desk-console{
   display:inline-flex;
