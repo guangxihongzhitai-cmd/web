@@ -126,7 +126,16 @@
         rows.push({ key: "aws_gateway", tier: row.expected === false ? "yellow" : (row.up ? "green" : "red"), line: "AWS gateway " + (row.port || "") + " " + stateName });
       });
     }
-    rows = laptopRows(data.laptop).concat(rows);
+    var pcKeys = { gateway: "This PC · Gateway", whatsapp: "This PC · WhatsApp", logtail: "This PC · Logtail", data_api: "This PC · Data API", heal: "This PC · Self-heal" };
+    var hasPc = rows.some(function (row) { return Object.prototype.hasOwnProperty.call(pcKeys, row.key); });
+    if (hasPc) {
+      rows = rows.map(function (row) {
+        if (!pcKeys[row.key]) return row;
+        return { key: row.key, tier: row.tier, line: pcKeys[row.key] + ": " + (row.line || "") };
+      });
+    } else {
+      rows = laptopRows(data.laptop).concat(rows);
+    }
     host.textContent = "";
     var worst = "green";
     rows.forEach(function (row) {
