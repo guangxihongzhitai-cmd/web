@@ -478,9 +478,9 @@ test("Sync now: busy while pending/syncing, then last sync time; timeout and rat
   }
   let v = crm.syncView({state: "done", last_sync_at: "2026-10-21T05:00:00Z", next_allowed_in_s: 0});
   assert.equal(v.label, "Sync now"); assert.equal(v.disabled, false);
-  assert.equal(v.text, "Last sync: 2026-10-21 12:00 (UTC+7)");
+  assert.equal(v.text, "Last sync: 2026-10-21 13:00 (UTC+8)");
   v = crm.syncView({state: "timed_out", last_sync_at: "2026-10-21T05:00:00Z"});
-  assert.match(v.text, /^Sync timed out · Last sync: 2026-10-21 12:00/);
+  assert.match(v.text, /^Sync timed out · Last sync: 2026-10-21 13:00/);
   v = crm.syncView({state: "done", last_sync_at: "2026-10-21T05:00:00Z", next_allowed_in_s: 250}, 429);
   assert.equal(v.disabled, true); assert.match(v.text, /try again in about 5 min/);
   assert.equal(crm.syncView(null).text, "Not synced yet");
@@ -504,5 +504,5 @@ test("Sync now: a failed status read releases the button and keeps polling", () 
 test("html: Refresh unchanged, Sync now sits right after it, cache-bust bumped", () => {
   const html = fs.readFileSync(path.join(__dirname, "..", "tbot-ui.html"), "utf8");
   assert.ok(html.includes('data-action="crm-refresh">Refresh</button><button class="module-action" type="button" id="crm-sync-now" data-action="crm-sync">Sync now</button>'));
-  assert.ok(html.includes("tbot-ui-live-crm.js?v=20261112-en2"));
+  assert.ok(html.includes("tbot-ui-live-crm.js?v=20261207-perth1"));
 });

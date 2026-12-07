@@ -65,12 +65,9 @@
     return safeText(text);
   }
   function displayTime(value) {
-    var text = String(value || "").trim();
-    if (!text) return "—";
-    var d = new Date(text);
-    if (isNaN(d.getTime())) return text.slice(0, 25);
-    var local = new Date(d.getTime() + 7 * 3600 * 1000);   // 越南时间 UTC+7
-    return local.toISOString().slice(0, 16).replace("T", " ") + " (UTC+7)";
+    var clock = root && root.tbotPerthTime;
+    if (typeof clock !== "function") clock = require("./tbot-ui-time.js").perthTime;
+    return clock(value) || "—";
   }
   function channelLabel(c) { return CHANNELS[c] || String(c || "Unknown channel"); }
   function stageLabel(s) { return STAGES[s] || (s ? String(s) : "Not set"); }

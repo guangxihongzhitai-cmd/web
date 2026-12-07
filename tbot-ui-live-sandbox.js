@@ -55,9 +55,9 @@
   function displayTime(value) {
     var text = redactText(value).trim();
     if (!text) return "—";
-    text = text.replace(/T/g, " ");
-    if (text.slice(-1) === "Z") text = text.slice(0, -1) + " UTC";
-    return text.slice(0, 40);
+    var clock = root && root.tbotPerthTime;
+    if (typeof clock !== "function") clock = require("./tbot-ui-time.js").perthTime;
+    return clock(text) || "—";
   }
 
   function scenarioLine(scenario) {

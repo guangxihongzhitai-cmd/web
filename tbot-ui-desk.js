@@ -33,6 +33,7 @@
     });
   }
   function stamp(at) {
+    if (window.tbotPerthTime) return window.tbotPerthTime(at) || "";
     var raw = String(at || "");
     if (raw.length < 16) return "";
     return raw.slice(0, 10) + " " + raw.slice(11, 16);

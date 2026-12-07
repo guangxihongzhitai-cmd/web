@@ -49,7 +49,7 @@
       var item = document.createElement("button"); item.type = "button"; item.className = "client-row" + (state.selected === row.supplier_ref ? " active" : ""); item.setAttribute("role", "option"); item.setAttribute("aria-selected", state.selected === row.supplier_ref ? "true" : "false");
       var head = document.createElement("div"); head.className = "client-row-head";
       var name = document.createElement("strong"); name.textContent = row.name || row.supplier_ref;
-      var stamp = document.createElement("time"); stamp.className = "client-row-time"; stamp.textContent = row.last_activity_display || "--";
+      var stamp = document.createElement("time"); stamp.className = "client-row-time"; stamp.textContent = (window.tbotPerthTime && row.last_activity ? window.tbotPerthTime(row.last_activity) : (row.last_activity_display || "--"));
       head.appendChild(name); head.appendChild(stamp);
       var meta = document.createElement("span"); meta.className = "client-row-meta"; meta.textContent = [row.phone_display || row.phone || row.supplier_ref, row.country, "Supplier · seller", "Tbot · buyer", row.status, row.vehicle_summary, row.linked_customer_name ? ("Customer: " + row.linked_customer_name) : ""].filter(Boolean).join(" · ");
       item.appendChild(head); item.appendChild(meta); item.addEventListener("click", function () { selectRow(row.supplier_ref); }); list.appendChild(item);
@@ -69,7 +69,7 @@
     if (!state.messages.length) { box.innerHTML = '<div class="data-placeholder">No upstream messages recorded for this supplier.</div>'; return; }
     state.messages.forEach(function (message) {
       var article = document.createElement("article"); article.className = "client-message " + (message.direction === "outbound" ? "outbound" : "inbound");
-      var meta = document.createElement("div"); meta.className = "client-message-meta"; meta.textContent = [message.ts_display || message.ts || "", message.direction || "", message.sender_label || ""].filter(Boolean).join(" · ");
+      var meta = document.createElement("div"); meta.className = "client-message-meta"; meta.textContent = [(window.tbotPerthTime && message.ts ? window.tbotPerthTime(message.ts) : (message.ts_display || message.ts || "")), message.direction || "", message.sender_label || ""].filter(Boolean).join(" · ");
       var text = document.createElement("div"); text.className = "client-message-text"; text.textContent = message.text || "";
       article.appendChild(meta); article.appendChild(text); box.appendChild(article);
     });
