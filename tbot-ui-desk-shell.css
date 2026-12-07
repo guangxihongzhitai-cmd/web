@@ -1,0 +1,141 @@
+/* Staff desk shell. Same paper, pine rule, and grouped navigation as the desktop. */
+body.tbot-ui-page{
+  --desk-ink:#1C1E1A;
+  --desk-paper:#F7F6F3;
+  --desk-canvas:#F3F1EC;
+  --desk-side:#FBFBFA;
+  --desk-line:#E4E1D8;
+  --desk-accent:#1E3D34;
+  --desk-soft:#E5EEEA;
+  --desk-muted:#6E726C;
+  --desk-bubble:#E6F0EB;
+  background:var(--desk-canvas);
+  color:var(--desk-ink);
+  font-family:"Microsoft YaHei UI","Microsoft YaHei","Segoe UI",sans-serif;
+}
+body.tbot-ui-page .ops-header{
+  height:58px;
+  background:var(--desk-paper);
+  color:var(--desk-ink);
+  padding:0 16px;
+}
+body.tbot-ui-page .desk-brand{display:flex;align-items:center;gap:10px;min-width:0}
+body.tbot-ui-page .desk-mark{
+  background:var(--desk-accent);
+  color:var(--desk-paper);
+  font-size:12px;
+  font-weight:700;
+  letter-spacing:.04em;
+  padding:3px 7px;
+}
+body.tbot-ui-page .desk-brand-text{display:flex;flex-direction:column;line-height:1.15}
+body.tbot-ui-page .desk-brand-text strong{font-size:15px}
+body.tbot-ui-page .desk-brand-text small{color:var(--desk-muted);font-size:12px}
+body.tbot-ui-page .ops-header button{
+  background:var(--desk-paper);
+  color:var(--desk-ink);
+  border:1px solid var(--desk-line);
+  border-radius:0;
+  padding:6px 12px;
+}
+body.tbot-ui-page .desk-rule{height:2px;background:var(--desk-accent)}
+body.tbot-ui-page .ops-layout{min-height:calc(100vh - 60px)}
+body.tbot-ui-page .ops-sidebar{
+  width:200px;
+  flex-basis:200px;
+  background:var(--desk-side);
+  color:var(--desk-ink);
+  border-right:1px solid var(--desk-line);
+  padding:16px 10px 18px;
+  gap:0;
+}
+body.tbot-ui-page .nav-heading{padding:0 8px;font-size:16px;font-weight:700}
+body.tbot-ui-page .nav-kicker{padding:0 8px 6px;color:var(--desk-muted);font-size:11px;letter-spacing:.04em}
+body.tbot-ui-page .nav-group{
+  margin:12px 8px 2px;
+  color:var(--desk-muted);
+  font-size:11px;
+}
+body.tbot-ui-page .side-link{
+  display:block;
+  margin:1px 0;
+  padding:8px 12px;
+  border-radius:0;
+  color:var(--desk-ink);
+  font-size:13px;
+}
+body.tbot-ui-page .side-link.active,
+body.tbot-ui-page .side-link:hover{
+  background:var(--desk-soft);
+  color:var(--desk-accent);
+  box-shadow:inset 3px 0 var(--desk-accent);
+}
+body.tbot-ui-page .ops-main{
+  max-width:none;
+  padding:0;
+  background:var(--desk-canvas);
+}
+body.tbot-ui-page .ops-kicker,
+body.tbot-ui-page #module-title,
+body.tbot-ui-page #module-subtitle{display:none}
+body.tbot-ui-page #module-feedback{margin:0;padding:0 28px}
+body.tbot-ui-page .module-panel{
+  background:transparent;
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+  margin:0;
+  padding:8px 0 24px;
+  min-height:calc(100vh - 84px);
+}
+body.tbot-ui-page .module-panel h2{color:var(--desk-ink);font-size:18px;margin:0}
+body.tbot-ui-page .module-panel[data-panel="health"] .panel-heading,
+body.tbot-ui-page .module-panel[data-panel="talk"] .panel-heading{padding:18px 28px 0}
+body.tbot-ui-page .module-panel[data-panel="health"] .pill,
+body.tbot-ui-page .module-panel[data-panel="talk"] .pill,
+body.tbot-ui-page .module-panel[data-panel="health"] .panel-eyebrow,
+body.tbot-ui-page .module-panel[data-panel="talk"] .panel-eyebrow{display:none}
+body.tbot-ui-page .module-panel[data-panel="health"]>p,
+body.tbot-ui-page .module-panel[data-panel="talk"]>p{margin:2px 28px 0;color:var(--desk-muted)}
+body.tbot-ui-page .desk-health{padding:8px 24px 0}
+body.tbot-ui-page .desk-status{background:#fff;border-color:var(--desk-line);border-radius:0}
+body.tbot-ui-page #desk-qr-hold,
+body.tbot-ui-page .desk-qr img{border-color:var(--desk-line);border-radius:0;background:var(--desk-canvas)}
+body.tbot-ui-page .desk-action,
+body.tbot-ui-page .desk-send{background:var(--desk-accent);border-radius:0}
+body.tbot-ui-page .module-panel[data-panel="talk"].active{display:flex;flex-direction:column;padding-bottom:0}
+body.tbot-ui-page #desk-thread{
+  flex:1;
+  min-height:320px;
+  margin:8px 24px;
+  background:#F4F2ED;
+  border-color:var(--desk-line);
+  border-radius:0;
+}
+body.tbot-ui-page .desk-line.tbot{background:var(--desk-bubble);border-color:#d5e4dc;border-radius:0}
+body.tbot-ui-page .desk-form{
+  margin:0 24px 18px;
+  background:#fff;
+  border:1px solid var(--desk-line);
+  border-radius:0;
+  padding:0;
+}
+body.tbot-ui-page .desk-form textarea{border:0;border-radius:0}
+body.tbot-ui-page .module-panel .panel,
+body.tbot-ui-page .metric-card,
+body.tbot-ui-page .clients-projection{
+  border-color:var(--desk-line);
+  border-radius:0;
+  box-shadow:none;
+}
+@media(max-width:760px){
+  body.tbot-ui-page .ops-sidebar{width:100%;flex-basis:auto;flex-direction:row;border-right:0;border-bottom:1px solid var(--desk-line)}
+  body.tbot-ui-page .nav-heading,
+  body.tbot-ui-page .nav-kicker,
+  body.tbot-ui-page .nav-group{display:none}
+  body.tbot-ui-page .side-link{flex:0 0 auto}
+  body.tbot-ui-page .module-panel[data-panel="health"] .panel-heading,
+  body.tbot-ui-page .module-panel[data-panel="talk"] .panel-heading,
+  body.tbot-ui-page .module-panel[data-panel="health"]>p,
+  body.tbot-ui-page .module-panel[data-panel="talk"]>p{padding-left:12px;padding-right:12px;margin-left:0;margin-right:0}
+}
