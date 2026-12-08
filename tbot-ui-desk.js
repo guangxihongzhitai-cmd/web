@@ -1,7 +1,10 @@
 (function () {
   "use strict";
   var API = "https://api.hongzhtaichina.com";
-  var state = { messages: [], sending: false, pollTimer: 0, healthTimer: 0 };
+  var state = { messages: [], sending: false, pollTimer: 0, healthTimer: 0, dutySig: "", healthSeq: 0, qrSeq: 0 };
+  var dutyCtl = window.tbotDuty && window.tbotDuty.createController
+    ? window.tbotDuty.createController({ brain: "cursor" })
+    : null;
 
   function el(id) { return document.getElementById(id); }
   function active(name) {
@@ -113,7 +116,7 @@
     });
     return rows;
   }
-  function paintRows(data) {
+  function paintRows(data, seenEpoch) {
     var host = el("desk-health-rows");
     var summary = el("desk-health-summary");
     if (!host) return;
@@ -155,28 +158,56 @@
     if (summary) {
       summary.textContent = worst === "red" ? "Overview · Needs attention" : (worst === "yellow" ? "Overview · Degraded" : (rows.length ? "Overview · OK" : "Overview · Probing"));
     }
-    paintDuty(data.duty);
+    if (dutyCtl && dutyCtl.applyHealth(seenEpoch, data)) paintDutyDom();
   }
-  function paintDuty(duty) {
-    var node = el("desk-duty-state");
-    var who = duty === "grokbot" ? "grokbot" : "cursor";
+  function setDutyLine(id, text) {
+    var node = el(id);
     if (!node) return;
-    node.setAttribute("data-duty", who);
-    node.textContent = who + " online";
+    node.textContent = text || "";
+    node.hidden = !text;
   }
-  function switchDuty() {
+  function paintDutyDom() {
+    if (!dutyCtl) return;
+    var view = dutyCtl.view(stamp);
+    var sig = [view.brain, view.title, view.phase, view.writing, view.failure, view.switchError, view.switchLabel, view.pending ? "1" : "0"].join("|");
+    if (sig === state.dutySig) return;
+    state.dutySig = sig;
     var node = el("desk-duty-state");
-    var current = node && node.getAttribute("data-duty") === "grokbot" ? "grokbot" : "cursor";
-    var next = current === "grokbot" ? "cursor" : "grokbot";
-    post("/api/ui/owner/duty", { duty: next }).then(function (data) {
-      if (!data || data.ok === false) {
-        paintDuty(current);
+    if (node) {
+      node.textContent = view.title;
+      node.setAttribute("data-duty", view.brain);
+    }
+    var phase = el("desk-duty-phase");
+    if (phase) phase.textContent = view.phase;
+    setDutyLine("desk-duty-writing", view.writing);
+    setDutyLine("desk-duty-failure", view.failure);
+    setDutyLine("desk-duty-switch-error", view.switchError);
+    var button = el("desk-duty-switch");
+    if (button) {
+      button.textContent = view.switchLabel;
+      button.disabled = view.pending;
+      button.setAttribute("aria-busy", view.pending ? "true" : "false");
+    }
+    var root = el("desk-duty");
+    if (root) root.classList.toggle("is-pending", view.pending);
+  }
+  function switchDuty(event) {
+    if (event && event.preventDefault) event.preventDefault();
+    if (!dutyCtl) return;
+    var action = dutyCtl.beginSwitch();
+    paintDutyDom();
+    if (!action.send) return;
+    post("/api/ui/owner/duty", { duty: action.duty }).then(function (data) {
+      dutyCtl.settleSwitch(action.epoch, data);
+      paintDutyDom();
+    }).catch(function (error) {
+      if (error && error.message === "unauthorized") {
+        dutyCtl.cancelSwitch(action.epoch);
+        paintDutyDom();
         return;
       }
-      paintDuty(data.duty || next);
-      loadHealth(false);
-    }).catch(function (error) {
-      if (!error || error.message !== "unauthorized") paintDuty(current);
+      dutyCtl.settleSwitch(action.epoch, { ok: false });
+      paintDutyDom();
     });
   }
   function paintQr(data) {
@@ -195,10 +226,23 @@
   }
   function loadHealth(wait) {
     if (!active("health")) return;
-    post("/api/ui/owner/health", {}).then(paintRows).catch(function (error) {
-      if (error && error.message !== "unauthorized") paintRows({ rows: [{ key: "aws", tier: "red", line: "AWS health is unavailable" }] });
+    var seq = state.healthSeq + 1;
+    state.healthSeq = seq;
+    var seenEpoch = dutyCtl ? dutyCtl.epoch() : 0;
+    post("/api/ui/owner/health", {}).then(function (data) {
+      if (seq !== state.healthSeq) return;
+      paintRows(data, seenEpoch);
+    }).catch(function (error) {
+      if (seq !== state.healthSeq) return;
+      if (error && error.message !== "unauthorized") paintRows({ rows: [{ key: "aws", tier: "red", line: "AWS health is unavailable" }] }, seenEpoch);
     });
-    post("/api/ui/owner/wa-qr", { wait: Boolean(wait) }).then(paintQr).catch(function (error) {
+    var qseq = state.qrSeq + 1;
+    state.qrSeq = qseq;
+    post("/api/ui/owner/wa-qr", { wait: Boolean(wait) }).then(function (data) {
+      if (qseq !== state.qrSeq) return;
+      paintQr(data);
+    }).catch(function (error) {
+      if (qseq !== state.qrSeq) return;
       if (error && error.message !== "unauthorized") paintQr({ state: "waiting", message: "AWS code is unavailable." });
     });
   }
@@ -274,5 +318,6 @@
   window.addEventListener("hashchange", tick);
   state.healthTimer = window.setInterval(tick, 8000);
   renderThread();
+  paintDutyDom();
   tick();
 })();
