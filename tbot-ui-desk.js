@@ -90,9 +90,7 @@
     });
   }
   function laptopRows(laptop) {
-    if (!laptop || !laptop.data_api) {
-      return [{ key: "laptop", tier: "gray", line: "This PC: not measured" }];
-    }
+    if (!laptop || !laptop.data_api) return [];
     var api = laptop.data_api;
     var rows = [{
       key: "laptop_data_api",
@@ -210,19 +208,33 @@
       paintDutyDom();
     });
   }
+  function healthQrView(data) {
+    var raw = String((data && data.image_b64) || "");
+    var linked = Boolean(data && data.state === "linked");
+    var show = !linked && Boolean(data && data.state === "qr" && raw.length > 32);
+    var message = (data && data.message) || "";
+    return {
+      show: show,
+      src: show ? (raw.indexOf("data:image/") === 0 ? raw : ("data:image/png;base64," + raw)) : "",
+      holdText: linked ? "Linked" : (message || "Waiting for signal..."),
+      noteText: show ? message : ""
+    };
+  }
   function paintQr(data) {
     var image = el("desk-qr");
     var hold = el("desk-qr-hold");
     var caption = el("desk-qr-note");
     if (!image || !hold) return;
-    var raw = String(data.image_b64 || "");
-    var show = data.state === "qr" && raw.length > 32;
-    image.hidden = !show;
-    hold.hidden = show;
-    if (show) image.src = raw.indexOf("data:image/") === 0 ? raw : ("data:image/png;base64," + raw);
+    var view = healthQrView(data);
+    image.hidden = !view.show;
+    hold.hidden = view.show;
+    if (view.show) image.src = view.src;
     else image.removeAttribute("src");
-    hold.textContent = data.state === "linked" ? "Linked" : (data.message || "Waiting for signal...");
-    if (caption) caption.textContent = data.message || "";
+    hold.textContent = view.holdText;
+    if (caption) {
+      caption.textContent = view.noteText;
+      caption.hidden = !view.noteText;
+    }
   }
   function loadHealth(wait) {
     if (!active("health")) return;
