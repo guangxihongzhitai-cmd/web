@@ -888,6 +888,33 @@
     if (location.hash === "#crm") loadSync();
     root.addEventListener("hashchange", function () { if (location.hash === "#crm") loadList(); });
     if (location.hash === "#crm") loadList();
+    var liveRev = "";
+    function applyLiveSignal(payload) {
+      var rev = payload && payload.rev ? String(payload.rev) : "";
+      if (!rev) return;
+      if (!liveRev) { liveRev = rev; return; }
+      if (rev === liveRev) return;
+      liveRev = rev;
+      if (!moduleActive()) return;
+      loadList();
+      if (state.selected) refreshCommands(state.selected);
+    }
+    function startLiveSignal() {
+      if (root.__TBOT_CRM_FIXTURE__) return;
+      if (!root.EventSource) return;
+      if (root.__TBOT_CRM_LIVE__) return;
+      var source = new root.EventSource(API + "/api/ui/crm/live", {withCredentials: true});
+      root.__TBOT_CRM_LIVE__ = source;
+      source.onmessage = function (event) {
+        try { applyLiveSignal(JSON.parse(event.data)); } catch (e) {}
+      };
+      source.onerror = function () {
+        try { source.close(); } catch (e) {}
+        if (root.__TBOT_CRM_LIVE__ === source) root.__TBOT_CRM_LIVE__ = 0;
+        root.setTimeout(startLiveSignal, 3000);
+      };
+    }
+    startLiveSignal();
   }
 
   function fixtureResponse(fixture, path) {
