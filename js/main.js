@@ -207,6 +207,46 @@
     supportMessages.scrollTop = supportMessages.scrollHeight;
     return row;
   }
+  function appendSupportFiles(item) {
+    var files = item && Array.isArray(item.attachments) ? item.attachments : [];
+    if (!files.length || !supportMessages) return;
+    files.forEach(function (file) {
+      var fileId = String((file && file.id) || "");
+      if (!fileId) return;
+      fetch("https://api.hongzhtaichina.com/api/clients/chat/file", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ session_id: supportSession, visitor_id: publicVisitorId, file_id: fileId })
+      }).then(function (response) { return response.ok ? response.blob() : null; }).then(function (blob) {
+        if (!blob) return;
+        var url = URL.createObjectURL(blob);
+        var kind = String((file && file.kind) || "");
+        var name = String((file && file.name) || "file");
+        var row = document.createElement("p");
+        row.className = "support-message from-system";
+        if (kind === "image") {
+          var img = document.createElement("img");
+          img.src = url;
+          img.alt = name;
+          img.style.maxWidth = "100%";
+          row.appendChild(img);
+        } else if (kind === "video") {
+          var video = document.createElement("video");
+          video.src = url;
+          video.controls = true;
+          video.style.maxWidth = "100%";
+          row.appendChild(video);
+        } else {
+          var link = document.createElement("a");
+          link.href = url;
+          link.download = name;
+          link.textContent = name;
+          row.appendChild(link);
+        }
+        supportMessages.appendChild(row);
+        supportMessages.scrollTop = supportMessages.scrollHeight;
+      }).catch(function () {});
+    });
+  }
   var lastSupportReplyId = Number(safeGet(hztSessionStorage, "hzt_support_reply_cursor", "0") || 0);
   var supportPollInFlight = false;
   var seenSupportReplyIds = Object.create(null);
@@ -273,6 +313,7 @@
         if (id > lastSupportReplyId) lastSupportReplyId = id;
         stopPendingForReply(item);
         appendSupport(String(item.body || ""), "from-system");
+        appendSupportFiles(item);
       });
       safeSet(hztSessionStorage, "hzt_support_reply_cursor", String(lastSupportReplyId));
     }).catch(function () {}).then(function () {
