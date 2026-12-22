@@ -1279,6 +1279,24 @@ a.brand-item {
   line-height: 1.5;
 }
 
+.table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.specs-table.summary-table {
+  min-width: 44rem;
+}
+
+.specs-table.summary-table th {
+  width: auto;
+  white-space: nowrap;
+}
+
+.specs-table.summary-table td {
+  font-size: 0.95rem;
+}
+
 .photo-ask {
   background: var(--hzt-white);
   border: 1px dashed rgba(0, 61, 122, 0.35);

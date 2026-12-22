@@ -1,7 +1,9 @@
 # Public marketing site — allow search indexing.
-# Googlebot, Bingbot, OAI-SearchBot, and ChatGPT-User may crawl the public pages.
-# Those are the crawlers behind Google, Bing, Gemini answers, and ChatGPT search.
-# Google-Extended, GPTBot, and ClaudeBot below are model-training crawlers and stay blocked.
+# Googlebot, Bingbot, OAI-SearchBot, ChatGPT-User, PerplexityBot, Perplexity-User,
+# Claude-SearchBot, Claude-User, DuckAssistBot, and Applebot may crawl the public pages.
+# Those are the crawlers behind Google, Bing, Gemini answers, ChatGPT search,
+# Perplexity, Claude search, DuckDuckGo Assist, and Apple search.
+# Google-Extended, GPTBot, ClaudeBot, and the other training crawlers below stay blocked.
 
 User-agent: *
 Allow: /
@@ -19,6 +21,12 @@ User-agent: Googlebot
 User-agent: Bingbot
 User-agent: OAI-SearchBot
 User-agent: ChatGPT-User
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: DuckAssistBot
+User-agent: Applebot
 Allow: /
 Disallow: /staff-login.html
 Disallow: /tbot-login.html
