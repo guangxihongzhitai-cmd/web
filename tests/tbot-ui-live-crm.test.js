@@ -504,7 +504,22 @@ test("Sync now: a failed status read releases the button and keeps polling", () 
 test("html: Refresh unchanged, Sync now sits right after it, cache-bust bumped", () => {
   const html = fs.readFileSync(path.join(__dirname, "..", "tbot-ui.html"), "utf8");
   assert.ok(html.includes('data-action="crm-refresh">Refresh</button><button class="module-action" type="button" id="crm-sync-now" data-action="crm-sync">Sync now</button>'));
-  assert.ok(html.includes("tbot-ui-live-crm.js?v=20261219-live1"));
+  assert.ok(html.includes("tbot-ui-live-crm.js?v=20261224-mask1"));
+});
+
+test("year ranges and price ranges are not masked as phone numbers, real numbers still are", () => {
+  for (const r of ["2021-2024", "2007-2010", "2020\u20132021", "2020\u20142021", "2021 - 2024", "67000-85000", "77,000-103,000", "67000\u201385000"]) {
+    assert.equal(crm.safeText(r), r);
+    assert.equal(crm.maskPhone(r), r);
+  }
+  const msg = "For used Zoomlion pump trucks (2021-2024), our typical USD FOB China port ranges for Vietnam are about USD 77,000-103,000.";
+  assert.equal(crm.safeText(msg), msg);
+  assert.equal(crm.safeText("call +86 13557716777 or +84 399398666"), "call +861*******777 or +843*****666");
+  assert.equal(crm.safeText("+1 856-270-9158"), "+185*****158");
+  assert.equal(crm.safeText("135-5771-6777"), "1355****777");
+  assert.equal(crm.safeText("0399-398-666"), "0399***666");
+  assert.equal(crm.safeText("13557716777 / 0123456789"), "1355****777 / 0123***789");
+
 });
 
 test("customer profiles listen for a live revision signal", () => {

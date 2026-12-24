@@ -33,10 +33,25 @@
   var DATE_RE = /^\d{4}[-./]\d{1,2}[-./]\d{1,2}/;
   var SECRET_RE = /\b(api[_-]?key|token|secret|password|bearer)\b\s*[:=]?\s*[A-Za-z0-9._~+/=-]{12,}/gi;
 
+  // Year ranges (2021-2024, 2020–2021) and price ranges (67000-85000, 77,000-103,000) are not phone numbers.
+  // A range is exactly two plain numbers joined by one dash; anything with +, a leading 0, brackets or
+  // several groups (135-5771-6777, 0399-398-666, +1 856-270-9158) is still treated as a phone number.
+  var RANGE_DASH = /^([^\-\u2013\u2014]+)\s*[\-\u2013\u2014]\s*([^\-\u2013\u2014]+)$/;
+  var PLAIN_NUM = /^(?:\d{1,3}(?:,\d{3})+|\d+)$/;
+  function isNumberRange(value) {
+    var m = RANGE_DASH.exec(String(value || "").trim());
+    if (!m) return false;
+    var a = m[1].trim(), b = m[2].trim();
+    if (!PLAIN_NUM.test(a) || !PLAIN_NUM.test(b)) return false;
+    if (/^(?:19|20)\d{2}$/.test(a) && /^(?:19|20)\d{2}$/.test(b) && a.indexOf(",") < 0 && b.indexOf(",") < 0) return true;
+    var da = a.replace(/,/g, "");
+    if (da.charAt(0) === "0" || b.replace(/,/g, "").charAt(0) === "0") return false;
+    return da.length >= 4 && da.length <= 6;
+  }
   function maskPhone(value) {
     var raw = String(value || "");
     var digits = raw.replace(/\D/g, "");
-    if (digits.length < 8 || DATE_RE.test(raw.trim())) return raw;
+    if (digits.length < 8 || DATE_RE.test(raw.trim()) || isNumberRange(raw)) return raw;
     var plus = raw.trim().charAt(0) === "+";
     var head = plus ? 3 : 4;
     return (plus ? "+" : "") + digits.slice(0, head) + new Array(Math.max(digits.length - head - 3, 3) + 1).join("*") + digits.slice(-3);
@@ -44,7 +59,7 @@
   function safeText(value) {
     var text = value == null ? "" : String(value);
     SECRET_RE.lastIndex = 0; PHONE_RE.lastIndex = 0;
-    return text.replace(SECRET_RE, "[secret hidden]").replace(PHONE_RE, function (m) { return maskPhone(m); });
+    return text.replace(SECRET_RE, "[secret hidden]").replace(PHONE_RE, function (m) { return isNumberRange(m) ? m : maskPhone(m); });
   }
   function isStaffParty(party) { return !!(party && (party.party_type === "internal" || party.badge === "Staff" || party.kind === "internal")); }
   function staffMask(value) {
@@ -58,7 +73,7 @@
     if (isStaffParty(party)) {
       PHONE_RE.lastIndex = 0;
       text = text.replace(PHONE_RE, function (m) {
-        if (DATE_RE.test(String(m).trim())) return m;
+        if (DATE_RE.test(String(m).trim()) || isNumberRange(m)) return m;
         return staffMask(m);
       });
     }
