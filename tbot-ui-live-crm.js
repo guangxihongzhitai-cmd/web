@@ -105,6 +105,47 @@
     return LIST_PATH + "?" + q.join("&");
   }
   function detailPath(id) { return LIST_PATH + "/" + encodeURIComponent(id); }
+  function mediaUrl(item) {
+    if (!item || typeof item !== "object") return "";
+    var raw = String(item.url || "");
+    if (!raw) return "";
+    if (/^https?:\/\//i.test(raw)) return raw;
+    return API + (raw.charAt(0) === "/" ? raw : ("/" + raw));
+  }
+  function appendTurnMedia(parent, media) {
+    if (!parent || !Array.isArray(media) || !media.length) return;
+    var box = document.createElement("div");
+    box.className = "client-message-media-wrap";
+    media.forEach(function (item) {
+      if (!item || typeof item !== "object") return;
+      var url = mediaUrl(item);
+      if (!url) return;
+      var kind = String(item.kind || "").toLowerCase();
+      if (kind === "image") {
+        var img = document.createElement("img");
+        img.className = "client-message-media";
+        img.loading = "lazy";
+        img.alt = String(item.label || "Photo");
+        img.src = url;
+        box.appendChild(img);
+      } else if (kind === "video") {
+        var video = document.createElement("video");
+        video.className = "client-message-media";
+        video.controls = true;
+        video.src = url;
+        box.appendChild(video);
+      } else {
+        var link = document.createElement("a");
+        link.className = "client-message-attachment";
+        link.href = url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = String(item.label || "Open attachment");
+        box.appendChild(link);
+      }
+    });
+    if (box.childNodes.length) parent.appendChild(box);
+  }
   function sortTurns(turns) {
     return (Array.isArray(turns) ? turns : []).slice().sort(function (a, b) {
       var x = String(a && a.ts || ""), y = String(b && b.ts || "");
@@ -708,8 +749,11 @@
         }
         var body = document.createElement("div");
         body.className = "client-message-text";
-        body.textContent = (t.text_missing || !String(t.text || "").trim()) ? partyText(p, turnText(t)) : partyText(p, t.text);
+        var shown = (t.text_missing || !String(t.text || "").trim()) ? partyText(p, turnText(t)) : partyText(p, t.text);
+        if (!String(shown || "").trim() && Array.isArray(t.media) && t.media.length) shown = "[Media]";
+        body.textContent = shown;
         item.appendChild(meta); item.appendChild(body);
+        appendTurnMedia(item, t.media);
         var zh = translationText(t);
         if (zh) {
           var gloss = document.createElement("div");
