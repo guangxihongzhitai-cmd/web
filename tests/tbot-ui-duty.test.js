@@ -13,7 +13,7 @@ test("labels name the duty brain without a model suffix", () => {
   assert.equal(duty.cursorModelLabel("grok-4.7"), "grok4.7");
   assert.equal(duty.normalizeCursorModel("grok4.7"), "grok-4.7");
   assert.deepEqual(duty.CURSOR_MODELS, ["auto", "grok-4.7"]);
-  assert.match(duty.SCOPE_NOTE, /WhatsApp, Instagram, Messenger, and website chat/);
+  assert.match(duty.SCOPE_NOTE, /WhatsApp, Instagram, Messenger, website chat, and staff WeChat/);
   assert.match(duty.SCOPE_NOTE, /Talk to Tbot/);
   assert.match(duty.SCOPE_NOTE, /Customer profiles/);
 });

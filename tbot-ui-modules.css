@@ -61,5 +61,19 @@
 .crm-composer-bar button:disabled{opacity:.45;cursor:not-allowed}
 .crm-compose-status{color:#64748b;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}
 .crm-compose-status.is-error{color:#a34b4b}
+.vpn-projection{margin-top:8px}
+.vpn-status{color:var(--muted);font-size:12px}
+.vpn-status.is-error{color:#a34b4b}
+.vpn-table-wrap{overflow:auto;border:1px solid var(--line);border-radius:8px;background:#fff}
+.vpn-table{width:100%;border-collapse:collapse;min-width:640px}
+.vpn-table th,.vpn-table td{padding:10px 12px;border-bottom:1px solid #e8eef5;text-align:left;font-size:13px;color:#20344b;vertical-align:middle}
+.vpn-table th{color:var(--muted);font-size:11px;letter-spacing:.04em;background:#f8fbff}
+.vpn-table tr:last-child td{border-bottom:0}
+.vpn-remark{box-sizing:border-box;width:100%;min-width:140px;border:1px solid var(--line);border-radius:4px;padding:7px 8px;font:inherit;color:#20344b;background:#fff}
+.vpn-empty{color:var(--muted);text-align:center;padding:22px 12px}
+.vpn-count-line{margin:8px 2px 0;color:var(--muted);font-size:12px}
+.vpn-state{display:inline-block;min-width:78px;padding:2px 8px;border-radius:999px;font-size:12px;text-align:center}
+.vpn-state.is-connected{color:#0f6b3c;background:#e5f6ec}
+.vpn-state.is-offline{color:#6b7280;background:#f3f4f6}
 button.crm-approve{border:0;cursor:pointer;font-family:inherit;font-weight:700;line-height:1.6}
 button.crm-approve:disabled{cursor:default;opacity:1}
