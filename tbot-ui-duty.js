@@ -17,7 +17,7 @@
   "use strict";
 
   var CURSOR_MODELS = ["auto", "grok-4.7"];
-  var SCOPE_NOTE = "Sets the brain for the next customer message on WhatsApp, Instagram, Messenger, and website chat. Does not change Talk to Tbot or Customer profiles.";
+  var SCOPE_NOTE = "Sets the brain for the next message on WhatsApp, Instagram, Messenger, website chat, and staff WeChat. Does not change Talk to Tbot or Customer profiles.";
   var PHASE = "On duty for the next customer message";
   var CHANNELS = {
     whatsapp: "WhatsApp",
