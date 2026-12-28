@@ -167,7 +167,7 @@
   function paintDutyDom() {
     if (!dutyCtl) return;
     var view = dutyCtl.view(stamp);
-    var sig = [view.brain, view.title, view.phase, view.writing, view.failure, view.switchError, view.switchLabel, view.pending ? "1" : "0"].join("|");
+    var sig = [view.brain, view.title, view.phase, view.writing, view.failure, view.switchError, view.switchLabel, view.pending ? "1" : "0", view.cursorModel, view.showCursorModel ? "1" : "0"].join("|");
     if (sig === state.dutySig) return;
     state.dutySig = sig;
     var node = el("desk-duty-state");
@@ -180,6 +180,13 @@
     setDutyLine("desk-duty-writing", view.writing);
     setDutyLine("desk-duty-failure", view.failure);
     setDutyLine("desk-duty-switch-error", view.switchError);
+    var modelWrap = el("desk-duty-cursor-model-wrap");
+    var modelSelect = el("desk-duty-cursor-model");
+    if (modelWrap) modelWrap.hidden = !view.showCursorModel;
+    if (modelSelect) {
+      modelSelect.value = view.cursorModel === "grok-4.7" ? "grok-4.7" : "auto";
+      modelSelect.disabled = view.pending || !view.showCursorModel;
+    }
     var button = el("desk-duty-switch");
     if (button) {
       button.textContent = view.switchLabel;
@@ -189,13 +196,10 @@
     var root = el("desk-duty");
     if (root) root.classList.toggle("is-pending", view.pending);
   }
-  function switchDuty(event) {
-    if (event && event.preventDefault) event.preventDefault();
-    if (!dutyCtl) return;
-    var action = dutyCtl.beginSwitch();
-    paintDutyDom();
-    if (!action.send) return;
-    post("/api/ui/owner/duty", { duty: action.duty }).then(function (data) {
+  function postDuty(action) {
+    var body = { duty: action.duty };
+    if (action.duty === "cursor" && action.cursor_model) body.cursor_model = action.cursor_model;
+    post("/api/ui/owner/duty", body).then(function (data) {
       dutyCtl.settleSwitch(action.epoch, data);
       paintDutyDom();
     }).catch(function (error) {
@@ -207,6 +211,22 @@
       dutyCtl.settleSwitch(action.epoch, { ok: false });
       paintDutyDom();
     });
+  }
+  function switchDuty(event) {
+    if (event && event.preventDefault) event.preventDefault();
+    if (!dutyCtl) return;
+    var action = dutyCtl.beginSwitch();
+    paintDutyDom();
+    if (!action.send) return;
+    postDuty(action);
+  }
+  function changeCursorModel(event) {
+    if (!dutyCtl) return;
+    var select = event && event.target ? event.target : el("desk-duty-cursor-model");
+    var action = dutyCtl.beginModelChange(select ? select.value : "");
+    paintDutyDom();
+    if (!action.send) return;
+    postDuty(action);
   }
   function healthQrView(data) {
     var raw = String((data && data.image_b64) || "");
@@ -325,6 +345,8 @@
   if (refresh) refresh.addEventListener("click", function () { loadHealth(true); });
   var dutySwitch = el("desk-duty-switch");
   if (dutySwitch) dutySwitch.addEventListener("click", switchDuty);
+  var cursorModel = el("desk-duty-cursor-model");
+  if (cursorModel) cursorModel.addEventListener("change", changeCursorModel);
   var form = el("desk-form");
   if (form) form.addEventListener("submit", send);
   window.addEventListener("hashchange", tick);
