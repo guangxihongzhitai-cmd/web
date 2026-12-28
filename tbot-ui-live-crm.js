@@ -18,7 +18,8 @@
   var EMPTY_TEXT = "No customer profiles";
   var ID_RE = /^b_[0-9a-z]{4,40}$/;
   var CHANNELS = {tiktok: "TikTok", facebook: "Facebook", instagram: "Instagram", x: "X", youtube: "YouTube",
-    whatsapp: "WhatsApp", email: "Email", phone: "Phone", web: "Web", website: "Website chat", wechat: "WeChat"};
+    whatsapp: "WhatsApp", email: "Email", phone: "Phone", web: "Web", website: "Website chat", wechat: "WeChat",
+    "openclaw-weixin": "WeChat"};
   var STAGES = {"new": "New", engaged: "In conversation", qualified: "Need confirmed", quoted: "Quoted", negotiating: "Negotiating",
     won: "Won", lost: "Lost", dormant: "Dormant", prospect: "Prospect"};
   var PARTIES = {buyer: "Customer", supplier: "Supplier", internal: "Staff"};
