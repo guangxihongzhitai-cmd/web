@@ -1,0 +1,3 @@
+.client-message-media-wrap{margin-top:8px;display:flex;flex-direction:column;gap:8px}
+.client-message-media{max-width:min(100%,420px);border-radius:8px;border:1px solid var(--line)}
+.client-message-attachment{font-size:13px;color:var(--blue)}

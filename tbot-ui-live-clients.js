@@ -10,6 +10,47 @@
   function el(id) { return document.getElementById(id); }
   function setMessage(message, error) { var feedback = el("module-feedback"); if (!feedback) return; feedback.textContent = message || ""; feedback.classList.toggle("is-error", Boolean(error)); }
   function asText(value) { return value == null ? "" : String(value); }
+  function mediaUrl(item) {
+    if (!item || typeof item !== "object") return "";
+    var raw = asText(item.url);
+    if (!raw) return "";
+    if (/^https?:\/\//i.test(raw)) return raw;
+    return API + (raw.charAt(0) === "/" ? raw : ("/" + raw));
+  }
+  function appendMessageMedia(parent, media) {
+    if (!parent || !Array.isArray(media) || !media.length) return;
+    var box = document.createElement("div");
+    box.className = "client-message-media-wrap";
+    media.forEach(function (item) {
+      if (!item || typeof item !== "object") return;
+      var url = mediaUrl(item);
+      if (!url) return;
+      var kind = asText(item.kind).toLowerCase();
+      if (kind === "image") {
+        var img = document.createElement("img");
+        img.className = "client-message-media";
+        img.loading = "lazy";
+        img.alt = asText(item.label) || "Photo";
+        img.src = url;
+        box.appendChild(img);
+      } else if (kind === "video") {
+        var video = document.createElement("video");
+        video.className = "client-message-media";
+        video.controls = true;
+        video.src = url;
+        box.appendChild(video);
+      } else {
+        var link = document.createElement("a");
+        link.className = "client-message-attachment";
+        link.href = url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = asText(item.label) || "Open attachment";
+        box.appendChild(link);
+      }
+    });
+    if (box.childNodes.length) parent.appendChild(box);
+  }
   function isStaff(client) { return !!(client && (client.role === "staff" || client.role_label === "Staff")); }
   function shownPhone(client) {
     if (!client || typeof client !== "object") return "";
@@ -50,7 +91,7 @@
   function setOptions(id, values, firstLabel) { var node = el(id); if (!node) return; var current = node.value; node.innerHTML = ""; var first = document.createElement("option"); first.value = ""; first.textContent = firstLabel; node.appendChild(first); (Array.isArray(values) ? values : []).forEach(function (item) { if (item == null || typeof item === "object") return; var option = document.createElement("option"); option.value = String(item); option.textContent = String(item); node.appendChild(option); }); if ([].some.call(node.options, function (o) { return o.value === current; })) node.value = current; }
   function placeholder(list, text) { list.innerHTML = ""; var node = document.createElement("div"); node.className = "data-placeholder"; node.textContent = text; list.appendChild(node); }
   function renderClients() { var list = el("clients-list"), count = el("clients-count"); if (!list) return; var rows = state.clients.filter(function (client) { return client && typeof client === "object"; }); if (count) count.textContent = String(rows.length); if (!rows.length) { placeholder(list, "No clients match this search."); return; } list.innerHTML = ""; rows.forEach(function (client) { try { var row = document.createElement("button"); row.type = "button"; var phoneKey = asText(client.phone); row.className = "client-row" + (state.selected === phoneKey ? " active" : ""); row.setAttribute("role", "option"); row.setAttribute("aria-selected", state.selected === phoneKey ? "true" : "false"); var head = document.createElement("div"); head.className = "client-row-head"; var name = document.createElement("strong"); name.textContent = shownName(client); var stamp = document.createElement("time"); stamp.className = "client-row-time"; stamp.textContent = (window.tbotPerthTime && client.last_activity ? window.tbotPerthTime(client.last_activity) : asText(client.last_activity_display)) || "—"; head.appendChild(name); head.appendChild(stamp); if (isStaff(client)) { var badge = document.createElement("span"); badge.className = "crm-badge crm-badge-party"; badge.textContent = "Staff"; head.appendChild(badge); } var meta = document.createElement("span"); meta.className = "client-row-meta"; meta.textContent = [shownPhone(client), asText(client.country)].filter(Boolean).join(" · "); row.appendChild(head); row.appendChild(meta); row.addEventListener("click", function () { if (phoneKey) selectClient(phoneKey); }); list.appendChild(row); } catch (ignore) {} }); if (!list.childNodes.length) placeholder(list, "No clients match this search."); }
-  function renderDetail(data, appendOlder) { data = data && typeof data === "object" ? data : {}; state.detail = data; var client = data.selected || state.clients.filter(function (item) { return item && asText(item.phone) === state.selected; })[0]; var title = el("selected-client-title"); if (title) title.textContent = client ? (shownName(client) + " · " + shownPhone(client)) : "Select a client"; ["client-copy-name", "client-copy-phone", "client-copy-wa", "client-edit-name"].forEach(function (id) { if (el(id)) el(id).disabled = !client; }); if (!appendOlder) state.messages = (Array.isArray(data.messages) ? data.messages : []).filter(function (message) { return message && typeof message === "object"; }); var page = data.messages_page || {}; if (!appendOlder) { state.messageBefore = Number(page.next_before || state.messages.length || 0); state.messageHasMore = Boolean(page.has_more); } var box = el("tbot-ui-live-client-chat"); if (!box) return; var oldHeight = box.scrollHeight; var oldTop = box.scrollTop; box.innerHTML = ""; if (!state.messages.length) { box.innerHTML = '<div class="data-placeholder">No messages match the current filters.</div>'; return; } state.messages.forEach(function (message) { if (!message || typeof message !== "object") return; var item = document.createElement("article"); item.className = "client-message " + (message.direction === "outbound" ? "outbound" : "inbound"); var meta = document.createElement("div"); meta.className = "client-message-meta"; meta.textContent = [(window.tbotPerthTime && message.ts ? window.tbotPerthTime(message.ts) : asText(message.ts_display || message.ts)), asText(message.direction), asText(message.sender_label), message.dispatch_id ? ("dispatch=" + asText(message.dispatch_id)) : "", message.message_id ? ("msg=" + asText(message.message_id)) : ""].filter(Boolean).join(" · "); var text = document.createElement("div"); text.className = "client-message-text"; text.textContent = asText(message.text); item.appendChild(meta); item.appendChild(text); box.appendChild(item); }); if (appendOlder) box.scrollTop = Math.max(1, box.scrollHeight - oldHeight + oldTop); else box.scrollTop = box.scrollHeight; }
+  function renderDetail(data, appendOlder) { data = data && typeof data === "object" ? data : {}; state.detail = data; var client = data.selected || state.clients.filter(function (item) { return item && asText(item.phone) === state.selected; })[0]; var title = el("selected-client-title"); if (title) title.textContent = client ? (shownName(client) + " · " + shownPhone(client)) : "Select a client"; ["client-copy-name", "client-copy-phone", "client-copy-wa", "client-edit-name"].forEach(function (id) { if (el(id)) el(id).disabled = !client; }); if (!appendOlder) state.messages = (Array.isArray(data.messages) ? data.messages : []).filter(function (message) { return message && typeof message === "object"; }); var page = data.messages_page || {}; if (!appendOlder) { state.messageBefore = Number(page.next_before || state.messages.length || 0); state.messageHasMore = Boolean(page.has_more); } var box = el("tbot-ui-live-client-chat"); if (!box) return; var oldHeight = box.scrollHeight; var oldTop = box.scrollTop; box.innerHTML = ""; if (!state.messages.length) { box.innerHTML = '<div class="data-placeholder">No messages match the current filters.</div>'; return; } state.messages.forEach(function (message) { if (!message || typeof message !== "object") return; var item = document.createElement("article"); item.className = "client-message " + (message.direction === "outbound" ? "outbound" : "inbound"); var meta = document.createElement("div"); meta.className = "client-message-meta"; meta.textContent = [(window.tbotPerthTime && message.ts ? window.tbotPerthTime(message.ts) : asText(message.ts_display || message.ts)), asText(message.direction), asText(message.sender_label), message.dispatch_id ? ("dispatch=" + asText(message.dispatch_id)) : "", message.message_id ? ("msg=" + asText(message.message_id)) : ""].filter(Boolean).join(" · "); var text = document.createElement("div"); text.className = "client-message-text"; var body = asText(message.text); text.textContent = body || (Array.isArray(message.media) && message.media.length ? "[Media]" : ""); item.appendChild(meta); item.appendChild(text); appendMessageMedia(item, message.media); box.appendChild(item); }); if (appendOlder) box.scrollTop = Math.max(1, box.scrollHeight - oldHeight + oldTop); else box.scrollTop = box.scrollHeight; }
   function currentFilters() { return {country: value("chat-filter-country"), name_query: value("chat-filter-name"), date_from: value("chat-filter-from"), date_to: value("chat-filter-to"), keyword: value("chat-filter-keyword")}; }
   function clientsFingerprint(rows) {
     return (rows || []).map(function (row) {
@@ -62,7 +103,7 @@
     if (!rows || !rows.length) return "0";
     var first = rows[0] || {};
     var last = rows[rows.length - 1] || {};
-    return [rows.length, asText(first.ts), asText(last.ts), asText(last.message_id), asText(last.dispatch_id), asText(first.text).slice(-24), asText(last.text).slice(-48)].join("|");
+    return [rows.length, asText(first.ts), asText(last.ts), asText(last.message_id), asText(last.dispatch_id), asText(first.text).slice(-24), asText(last.text).slice(-48), String((last.media || []).length)].join("|");
   }
   function selectClient(phone, options) {
     options = options || {};
