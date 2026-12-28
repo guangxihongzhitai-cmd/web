@@ -6,11 +6,13 @@ const path = require("node:path");
 const duty = require("../tbot-ui-duty.js");
 const time = require("../tbot-ui-time.js");
 
-test("labels name the model for each brain", () => {
-  assert.equal(duty.brainLabel("cursor"), "cursor · composer-2.5");
-  assert.equal(duty.brainLabel("grokbot"), "grokbot · grok-4.7");
-  assert.equal(duty.MODELS.cursor, "composer-2.5");
-  assert.equal(duty.MODELS.grokbot, "grok-4.7");
+test("labels name the duty brain without a model suffix", () => {
+  assert.equal(duty.brainLabel("cursor"), "cursor");
+  assert.equal(duty.brainLabel("grokbot"), "grokbot");
+  assert.equal(duty.cursorModelLabel("auto"), "auto");
+  assert.equal(duty.cursorModelLabel("grok-4.7"), "grok4.7");
+  assert.equal(duty.normalizeCursorModel("grok4.7"), "grok-4.7");
+  assert.deepEqual(duty.CURSOR_MODELS, ["auto", "grok-4.7"]);
   assert.match(duty.SCOPE_NOTE, /WhatsApp, Instagram, Messenger, and website chat/);
   assert.match(duty.SCOPE_NOTE, /Talk to Tbot/);
   assert.match(duty.SCOPE_NOTE, /Customer profiles/);
@@ -27,7 +29,8 @@ test("a second click does not send, and the headline updates before the response
   assert.equal(second.epoch, first.epoch);
   const shown = box.view();
   assert.equal(shown.brain, "grokbot");
-  assert.equal(shown.title, "grokbot · grok-4.7");
+  assert.equal(shown.title, "grokbot");
+  assert.equal(shown.showCursorModel, false);
   assert.equal(shown.pending, true);
   assert.equal(shown.switchLabel, "Switching…");
   assert.equal(shown.phase, "On duty for the next customer message");
@@ -41,9 +44,10 @@ test("a failed switch restores the previous brain and does not name a takeover",
   const shown = box.view();
   assert.equal(shown.brain, "cursor");
   assert.equal(shown.pending, false);
-  assert.equal(shown.switchLabel, "Switch to grokbot · grok-4.7");
+  assert.equal(shown.switchLabel, "Switch to grokbot");
+  assert.equal(shown.showCursorModel, true);
   assert.match(shown.switchError, /Duty did not change/);
-  assert.match(shown.switchError, /cursor · composer-2\.5/);
+  assert.match(shown.switchError, /cursor/);
   assert.equal(shown.failure, "");
   assert.doesNotMatch(shown.switchError, /took over|failover|grokbot is now/i);
 });
@@ -70,7 +74,7 @@ test("health without a duty field does not reset the choice to cursor", () => {
   const epoch = box.epoch();
   assert.equal(box.applyHealth(epoch, { ok: true, rows: [{ key: "aws", tier: "red", line: "AWS health is unavailable" }] }), false);
   assert.equal(box.applyHealth(epoch, { ok: true, probe: { data_api: { up: true } } }), false);
-  assert.equal(box.view().title, "grokbot · grok-4.7");
+  assert.equal(box.view().title, "grokbot");
 });
 
 test("an in-flight reply shows the writing brain and keeps the next-message brain", () => {
@@ -78,12 +82,12 @@ test("an in-flight reply shows the writing brain and keeps the next-message brai
   const action = box.beginSwitch();
   box.settleSwitch(action.epoch, { ok: true, duty: "grokbot", writing: "cursor" });
   const shown = box.view();
-  assert.equal(shown.title, "grokbot · grok-4.7");
-  assert.equal(shown.writing, "cursor · composer-2.5 is writing this reply");
+  assert.equal(shown.title, "grokbot");
+  assert.equal(shown.writing, "cursor is writing this reply");
   assert.match(shown.phase, /next customer message/);
   const epoch = box.epoch();
   assert.equal(box.applyHealth(epoch, { ok: true, probe: {} }), false);
-  assert.equal(box.view().writing, "cursor · composer-2.5 is writing this reply");
+  assert.equal(box.view().writing, "cursor is writing this reply");
   assert.equal(box.applyHealth(epoch, { duty: "grokbot", writing: null, failure: null }), true);
   assert.equal(box.view().writing, "");
   assert.equal(box.view().failure, "");
@@ -109,12 +113,12 @@ test("a duty failure stays on the selected brain and drops customer text and fai
   const shown = box.view(time.perthTime);
   assert.equal(shown.brain, "cursor");
   assert.equal(shown.writing, "");
-  assert.match(shown.failure, /cursor · composer-2\.5 failed on WhatsApp/);
+  assert.match(shown.failure, /cursor failed on WhatsApp/);
   assert.match(shown.failure, /2026-12-07 18:08 \(UTC\+8\)/);
   assert.match(shown.failure, /DutyBrainError/);
   assert.match(shown.failure, /Nothing was sent/);
-  assert.match(shown.failure, /Next customer message stays on cursor · composer-2\.5/);
-  assert.doesNotMatch(shown.failure, /Sorry|WhatsApp us|took over|grokbot · grok-4\.7/);
+  assert.match(shown.failure, /Next customer message stays on cursor/);
+  assert.doesNotMatch(shown.failure, /Sorry|WhatsApp us|took over|grokbot/);
 });
 
 test("nested duty and a late settle from an older click are ignored", () => {
@@ -133,16 +137,44 @@ test("nested duty and a late settle from an older click are ignored", () => {
   assert.equal(box.view().brain, "grokbot");
 });
 
+test("cursor duty shows the model menu and grokbot duty hides it", () => {
+  const box = duty.createController({ brain: "cursor", cursorModel: "auto" });
+  assert.equal(box.view().showCursorModel, true);
+  assert.equal(box.view().cursorModel, "auto");
+  const change = box.beginModelChange("grok4.7");
+  assert.equal(change.send, true);
+  assert.equal(change.duty, "cursor");
+  assert.equal(change.cursor_model, "grok-4.7");
+  box.settleSwitch(change.epoch, { ok: true, duty: "cursor", cursor_model: "grok-4.7" });
+  assert.equal(box.view().cursorModel, "grok-4.7");
+  assert.equal(box.view().cursorModelLabel, "grok4.7");
+  const toGrok = box.beginSwitch();
+  box.settleSwitch(toGrok.epoch, { ok: true, duty: "grokbot", cursor_model: "grok-4.7" });
+  assert.equal(box.view().brain, "grokbot");
+  assert.equal(box.view().showCursorModel, false);
+  const back = box.beginSwitch();
+  assert.equal(back.duty, "cursor");
+  assert.equal(back.cursor_model, "grok-4.7");
+  box.settleSwitch(back.epoch, { ok: true, duty: "cursor", cursor_model: "grok-4.7" });
+  assert.equal(box.view().showCursorModel, true);
+  assert.equal(box.view().cursorModelLabel, "grok4.7");
+});
+
 test("the desk posts one explicit brain and does not reload health from the switch", () => {
   const desk = fs.readFileSync(path.join(__dirname, "../tbot-ui-desk.js"), "utf8");
   const html = fs.readFileSync(path.join(__dirname, "../tbot-ui.html"), "utf8");
   assert.match(desk, /createController/);
   assert.match(desk, /duty:\s*action\.duty/);
+  assert.match(desk, /cursor_model/);
+  assert.match(desk, /beginModelChange/);
   assert.match(desk, /cancelSwitch/);
-  const switchFn = desk.slice(desk.indexOf("function switchDuty"), desk.indexOf("function paintQr"));
+  const switchFn = desk.slice(desk.indexOf("function switchDuty"), desk.indexOf("function changeCursorModel"));
   assert.doesNotMatch(switchFn, /loadHealth/);
-  assert.match(html, /cursor · composer-2\.5/);
-  assert.match(html, /Switch to grokbot · grok-4\.7/);
+  assert.match(html, /id="desk-duty-state"[^>]*>cursor</);
+  assert.match(html, /Switch to grokbot/);
+  assert.match(html, /desk-duty-cursor-model/);
+  assert.match(html, />auto</);
+  assert.match(html, />grok4\.7</);
   assert.match(html, /Does not change Talk to Tbot or Customer profiles/);
   assert.match(html, /tbot-ui-duty\.js/);
   assert.match(html, /AWS billing/);
@@ -150,4 +182,5 @@ test("the desk posts one explicit brain and does not reload health from the swit
   assert.match(html, /Tailscale/);
   assert.match(html, /Cursor billing/);
   assert.match(html, /Australia\/Perth|tbot-ui-time\.js/);
+  assert.doesNotMatch(html, /composer-2\.5/);
 });
