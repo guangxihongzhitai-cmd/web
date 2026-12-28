@@ -17,6 +17,23 @@
     if (/^https?:\/\//i.test(raw)) return raw;
     return API + (raw.charAt(0) === "/" ? raw : ("/" + raw));
   }
+  function bindAuthedMedia(el, url, asLink) {
+    fetch(url, {credentials: "include", cache: "no-store"}).then(function (response) {
+      if (!response.ok) throw new Error("media");
+      return response.blob();
+    }).then(function (blob) {
+      var blobUrl = URL.createObjectURL(blob);
+      if (asLink) {
+        el.href = blobUrl;
+        el.target = "_blank";
+        el.rel = "noopener noreferrer";
+      } else {
+        el.src = blobUrl;
+      }
+    }).catch(function () {
+      if (asLink) el.textContent = (el.textContent || "Attachment") + " (unavailable)";
+    });
+  }
   function appendMessageMedia(parent, media) {
     if (!parent || !Array.isArray(media) || !media.length) return;
     var box = document.createElement("div");
@@ -31,13 +48,13 @@
         img.className = "client-message-media";
         img.loading = "lazy";
         img.alt = asText(item.label) || "Photo";
-        img.src = url;
+        bindAuthedMedia(img, url, false);
         box.appendChild(img);
       } else if (kind === "video") {
         var video = document.createElement("video");
         video.className = "client-message-media";
         video.controls = true;
-        video.src = url;
+        bindAuthedMedia(video, url, false);
         box.appendChild(video);
       } else {
         var link = document.createElement("a");
@@ -46,6 +63,7 @@
         link.target = "_blank";
         link.rel = "noopener noreferrer";
         link.textContent = asText(item.label) || "Open attachment";
+        bindAuthedMedia(link, url, true);
         box.appendChild(link);
       }
     });
