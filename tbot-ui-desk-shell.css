@@ -114,6 +114,10 @@ body.tbot-ui-page .desk-duty-failure[hidden],
 body.tbot-ui-page .desk-duty-switch-error[hidden]{display:none}
 body.tbot-ui-page #desk-duty-switch{min-width:88px}
 body.tbot-ui-page #desk-duty-switch:disabled{opacity:.6;cursor:wait}
+body.tbot-ui-page .desk-duty-model{display:flex;align-items:center;gap:8px;margin:0 0 8px;color:var(--desk-muted);font-size:12px}
+body.tbot-ui-page .desk-duty-model[hidden]{display:none}
+body.tbot-ui-page #desk-duty-cursor-model{min-width:108px;min-height:32px;padding:4px 8px;border:1px solid var(--desk-line);background:var(--desk-paper);color:var(--desk-accent);font:inherit}
+body.tbot-ui-page #desk-duty-cursor-model:disabled{opacity:.6;cursor:wait}
 body.tbot-ui-page .desk-consoles{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 body.tbot-ui-page .desk-console{
   display:inline-flex;

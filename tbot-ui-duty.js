@@ -1,11 +1,12 @@
 /* Staff Health duty switch.
-   cursor uses composer-2.5. grokbot uses grok-4.7.
+   Duty stays cursor or grokbot. grokbot hands the customer turn to Grok Bot.
+   cursor uses the Health model choice: auto or grok-4.7.
    The choice applies to the next customer message on WhatsApp, Instagram,
    Messenger, and website chat. It does not change Talk to Tbot or Customer profiles.
-   POST /api/ui/owner/duty {"duty":"cursor"|"grokbot"}.
-   Health may repeat duty, plus writing (brain in flight, or null) and failure
-   (null, or {brain, channel, at, code}). A health body with no duty leaves the
-   current choice alone. failover / fallback / customer reply text are ignored.
+   POST /api/ui/owner/duty {"duty":"cursor"|"grokbot","cursor_model":"auto"|"grok-4.7"}.
+   Health may repeat duty, plus cursor_model, writing (brain in flight, or null)
+   and failure (null, or {brain, channel, at, code}). A health body with no duty
+   leaves the current choice alone. failover / fallback / customer reply text are ignored.
 */
 (function (root, factory) {
   "use strict";
@@ -15,7 +16,7 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
-  var MODELS = { cursor: "composer-2.5", grokbot: "grok-4.7" };
+  var CURSOR_MODELS = ["auto", "grok-4.7"];
   var SCOPE_NOTE = "Sets the brain for the next customer message on WhatsApp, Instagram, Messenger, and website chat. Does not change Talk to Tbot or Customer profiles.";
   var PHASE = "On duty for the next customer message";
   var CHANNELS = {
@@ -36,9 +37,20 @@
       return normalizeBrain(value.brain || value.duty || value.name || value.id || "");
     }
     var text = String(value == null ? "" : value).trim().toLowerCase();
-    if (text === "grokbot" || text === "grok" || text === "grok-4.7" || text === "grok-4") return "grokbot";
-    if (text === "cursor" || text === "composer" || text === "composer-2.5" || text === "composer-2") return "cursor";
+    if (text === "grokbot" || text === "grok" || text === "grok-4.7" || text === "grok4.7" || text === "grok-4") return "grokbot";
+    if (text === "cursor" || text === "composer" || text === "composer-2.5" || text === "composer-2" || text === "auto") return "cursor";
     return "";
+  }
+
+  function normalizeCursorModel(value) {
+    var text = String(value == null ? "" : value).trim().toLowerCase().replace(/_/g, "-");
+    if (text === "auto" || text === "default") return "auto";
+    if (text === "grok-4.7" || text === "grok4.7" || text === "grok-4") return "grok-4.7";
+    return "";
+  }
+
+  function cursorModelLabel(value) {
+    return normalizeCursorModel(value) === "grok-4.7" ? "grok4.7" : "auto";
   }
 
   function otherBrain(brain) {
@@ -46,8 +58,7 @@
   }
 
   function brainLabel(brain) {
-    var who = brain === "grokbot" ? "grokbot" : "cursor";
-    return who + " · " + MODELS[who];
+    return brain === "grokbot" ? "grokbot" : "cursor";
   }
 
   function channelLabel(value) {
@@ -96,7 +107,16 @@
   }
 
   function readDuty(payload) {
-    var empty = { known: false, brain: "", writingKnown: false, writing: "", failureKnown: false, failure: null };
+    var empty = {
+      known: false,
+      brain: "",
+      writingKnown: false,
+      writing: "",
+      failureKnown: false,
+      failure: null,
+      cursorModelKnown: false,
+      cursorModel: ""
+    };
     if (!payload || typeof payload !== "object") return empty;
     var duty = payload.duty;
     var nested = duty && typeof duty === "object" ? duty : null;
@@ -110,6 +130,8 @@
     if (!writingPick.found && nested) writingPick = pick(nested, ["writing", "writing_brain", "answering", "replying"]);
     var failurePick = pick(payload, ["failure", "duty_failure", "last_failure", "duty_error"]);
     if (!failurePick.found && nested) failurePick = pick(nested, ["failure", "duty_failure", "last_failure", "duty_error"]);
+    var modelPick = pick(payload, ["cursor_model", "cursorModel"]);
+    if (!modelPick.found && nested) modelPick = pick(nested, ["cursor_model", "cursorModel", "model"]);
 
     return {
       known: true,
@@ -117,7 +139,9 @@
       writingKnown: writingPick.found,
       writing: writingPick.found ? normalizeBrain(writingPick.value) : "",
       failureKnown: failurePick.found,
-      failure: failurePick.found ? normalizeFailure(failurePick.value, brain) : null
+      failure: failurePick.found ? normalizeFailure(failurePick.value, brain) : null,
+      cursorModelKnown: modelPick.found,
+      cursorModel: modelPick.found ? (normalizeCursorModel(modelPick.value) || "auto") : ""
     };
   }
 
@@ -143,6 +167,7 @@
   function createController(initial) {
     var state = {
       brain: normalizeBrain(initial && initial.brain) || "cursor",
+      cursorModel: normalizeCursorModel(initial && (initial.cursorModel || initial.cursor_model)) || "auto",
       writing: "",
       failure: null,
       pending: false,
@@ -151,6 +176,10 @@
       inflight: null,
       skipDisagree: 0
     };
+
+    function applyCursorModel(snap) {
+      if (snap && snap.cursorModelKnown && snap.cursorModel) state.cursorModel = snap.cursorModel;
+    }
 
     function view(stamp) {
       return {
@@ -161,19 +190,49 @@
         failure: failureLine(state.failure, state.brain, stamp),
         switchError: state.switchError,
         switchLabel: state.pending ? "Switching…" : ("Switch to " + brainLabel(otherBrain(state.brain))),
-        pending: state.pending
+        pending: state.pending,
+        cursorModel: state.cursorModel,
+        cursorModelLabel: cursorModelLabel(state.cursorModel),
+        showCursorModel: state.brain === "cursor"
       };
     }
 
     function beginSwitch() {
-      if (state.pending) return { send: false, duty: "", epoch: state.epoch };
+      if (state.pending) return { send: false, duty: "", cursor_model: "", epoch: state.epoch };
       var next = otherBrain(state.brain);
       state.pending = true;
       state.epoch += 1;
       state.switchError = "";
-      state.inflight = { epoch: state.epoch, requested: next, previous: state.brain };
+      state.inflight = { epoch: state.epoch, requested: next, previous: state.brain, kind: "duty" };
       state.brain = next;
-      return { send: true, duty: next, epoch: state.epoch };
+      return {
+        send: true,
+        duty: next,
+        cursor_model: next === "cursor" ? state.cursorModel : "",
+        epoch: state.epoch
+      };
+    }
+
+    function beginModelChange(model) {
+      var next = normalizeCursorModel(model);
+      if (!next || state.pending || state.brain !== "cursor") {
+        return { send: false, duty: "", cursor_model: "", epoch: state.epoch };
+      }
+      if (next === state.cursorModel) {
+        return { send: false, duty: "cursor", cursor_model: next, epoch: state.epoch };
+      }
+      state.pending = true;
+      state.epoch += 1;
+      state.switchError = "";
+      state.inflight = {
+        epoch: state.epoch,
+        requested: "cursor",
+        previous: state.brain,
+        previousModel: state.cursorModel,
+        kind: "model"
+      };
+      state.cursorModel = next;
+      return { send: true, duty: "cursor", cursor_model: next, epoch: state.epoch };
     }
 
     function finishInflight(epoch) {
@@ -188,6 +247,7 @@
       var flight = finishInflight(epoch);
       if (!flight) return false;
       state.brain = flight.previous;
+      if (flight.kind === "model" && flight.previousModel) state.cursorModel = flight.previousModel;
       state.switchError = "";
       return true;
     }
@@ -198,6 +258,8 @@
       var snap = readDuty(data);
       if (!data || data.ok === false || (snap.known && snap.brain !== flight.requested)) {
         state.brain = snap.known && data && data.ok !== false ? snap.brain : flight.previous;
+        if (flight.kind === "model" && flight.previousModel) state.cursorModel = flight.previousModel;
+        if (data && data.ok !== false) applyCursorModel(snap);
         if (data && data.ok !== false && snap.writingKnown) state.writing = snap.writing;
         if (data && data.ok !== false && snap.failureKnown) state.failure = snap.failure;
         state.switchError = stayText(state.brain);
@@ -205,6 +267,7 @@
         return { applied: true, ok: false };
       }
       state.brain = snap.known ? snap.brain : flight.requested;
+      applyCursorModel(snap);
       state.switchError = "";
       if (snap.writingKnown) state.writing = snap.writing;
       if (snap.failureKnown) state.failure = snap.failure;
@@ -222,6 +285,7 @@
       }
       state.skipDisagree = 0;
       state.brain = snap.brain;
+      applyCursorModel(snap);
       state.writing = snap.writingKnown ? snap.writing : "";
       state.failure = snap.failureKnown ? snap.failure : null;
       return true;
@@ -229,6 +293,7 @@
 
     return {
       beginSwitch: beginSwitch,
+      beginModelChange: beginModelChange,
       settleSwitch: settleSwitch,
       cancelSwitch: cancelSwitch,
       applyHealth: applyHealth,
@@ -238,9 +303,11 @@
   }
 
   return {
-    MODELS: MODELS,
+    CURSOR_MODELS: CURSOR_MODELS,
     SCOPE_NOTE: SCOPE_NOTE,
     normalizeBrain: normalizeBrain,
+    normalizeCursorModel: normalizeCursorModel,
+    cursorModelLabel: cursorModelLabel,
     otherBrain: otherBrain,
     brainLabel: brainLabel,
     readDuty: readDuty,
