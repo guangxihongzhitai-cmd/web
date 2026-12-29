@@ -28,10 +28,43 @@
     if (value < 1024 * 1024 * 1024) return (value / (1024 * 1024)).toFixed(1) + " MB";
     return (value / (1024 * 1024 * 1024)).toFixed(2) + " GB";
   }
+  var MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  function selectedMonth() {
+    var yearNode = el("vpn-traffic-year");
+    var monthNode = el("vpn-traffic-month");
+    var year = yearNode ? String(yearNode.value || "") : "";
+    var month = monthNode ? String(monthNode.value || "") : "";
+    if (!/^\d{4}$/.test(year) || !/^\d{2}$/.test(month)) return "";
+    return year + "-" + month;
+  }
+  function fillMonthChoices() {
+    var yearNode = el("vpn-traffic-year");
+    var monthNode = el("vpn-traffic-month");
+    if (!yearNode || !monthNode) return;
+    var now = new Date();
+    var year = now.getFullYear();
+    var month = String(now.getMonth() + 1).padStart(2, "0");
+    yearNode.textContent = "";
+    monthNode.textContent = "";
+    for (var y = year - 5; y <= year + 1; y += 1) {
+      var yearOption = document.createElement("option");
+      yearOption.value = String(y);
+      yearOption.textContent = String(y);
+      yearOption.selected = y === year;
+      yearNode.appendChild(yearOption);
+    }
+    for (var m = 1; m <= 12; m += 1) {
+      var monthOption = document.createElement("option");
+      var value = String(m).padStart(2, "0");
+      monthOption.value = value;
+      monthOption.textContent = MONTH_NAMES[m - 1];
+      monthOption.selected = value === month;
+      monthNode.appendChild(monthOption);
+    }
+  }
   function query() {
     var id = accountId();
-    var monthNode = el("vpn-traffic-month");
-    var month = monthNode ? String(monthNode.value || "") : "";
+    var month = selectedMonth();
     if (!id) {
       setText("vpn-traffic-status", "Invalid account number.", true);
       return;
@@ -74,11 +107,7 @@
   }
   function mount() {
     var button = el("vpn-traffic-query");
-    var monthNode = el("vpn-traffic-month");
-    if (monthNode && !monthNode.value) {
-      var now = new Date();
-      monthNode.value = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0");
-    }
+    fillMonthChoices();
     if (button) button.addEventListener("click", query);
     if (!accountId()) setText("vpn-traffic-status", "Invalid account number.", true);
   }
