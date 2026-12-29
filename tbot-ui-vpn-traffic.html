@@ -6,7 +6,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' https://api.hongzhtaichina.com; frame-ancestors 'none'; base-uri 'none'" />
   <title>Traffic query · Hongzhitai staff desk</title>
   <link rel="stylesheet" href="./tbot-ui.css" />
-  <link rel="stylesheet" href="./tbot-ui-modules.css?v=20261229-en2" />
+  <link rel="stylesheet" href="./tbot-ui-modules.css?v=20261229-en3" />
 </head>
 <body class="vpn-qr-page">
   <script src="./tbot-ui-vpn-qr-session.js?v=20261229-qr1"></script>
@@ -15,7 +15,7 @@
     <p id="vpn-traffic-status">Choose a month to query.</p>
     <div class="vpn-traffic-month">
       <label>Year
-        <select id="vpn-traffic-year" aria-label="Year"></select>
+        <input id="vpn-traffic-year" type="text" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="Year" />
       </label>
       <label>Month
         <select id="vpn-traffic-month" aria-label="Month"></select>
@@ -24,6 +24,6 @@
     <button class="module-action" type="button" id="vpn-traffic-query">Query</button>
     <p id="vpn-traffic-result"></p>
   </main>
-  <script src="./tbot-ui-vpn-traffic.js?v=20261229-en2"></script>
+  <script src="./tbot-ui-vpn-traffic.js?v=20261229-en3"></script>
 </body>
 </html>
