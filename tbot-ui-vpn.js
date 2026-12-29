@@ -2,9 +2,7 @@
   "use strict";
   var API = "https://api.hongzhtaichina.com";
   var LIST_PATH = "/api/ui/owner/vpn";
-  var REMARK_PATH = "/api/ui/owner/vpn/remark";
   var timer = 0;
-  var saving = "";
 
   function el(id) { return document.getElementById(id); }
   function panelActive() {
@@ -41,109 +39,73 @@
     node.textContent = text || "";
     node.classList.toggle("is-error", Boolean(isError));
   }
-  function cell(text) {
-    var td = document.createElement("td");
-    td.textContent = text == null ? "" : String(text);
-    return td;
+  function setText(id, value) {
+    var node = el(id);
+    if (node) node.textContent = value == null ? "" : String(value);
   }
-  function statusCell(device) {
-    var td = document.createElement("td");
-    var connected = device && (device.status === "connected" || device.online);
-    var pill = document.createElement("span");
-    pill.className = "vpn-state" + (connected ? " is-connected" : " is-offline");
-    pill.textContent = connected ? "Connected" : "Offline";
-    td.appendChild(pill);
-    return td;
+  function yn(value, yes, no) {
+    return value ? yes : no;
   }
-  function remarkCell(device) {
-    var td = document.createElement("td");
-    var input = document.createElement("input");
-    input.type = "text";
-    input.maxLength = 40;
-    input.className = "vpn-remark";
-    input.value = device.remark || "";
-    input.setAttribute("aria-label", "Remark name");
-    input.dataset.deviceId = device.id || "";
-    input.addEventListener("keydown", function (event) {
-      if (event.key === "Enter") {
-        event.preventDefault();
-        input.blur();
-      }
-    });
-    input.addEventListener("blur", function () {
-      saveRemark(input);
-    });
-    td.appendChild(input);
-    return td;
-  }
-  function lastSeenText(device) {
-    if (device && (device.status === "connected" || device.online)) return "Connected";
-    return stamp(device && device.last_seen);
-  }
-  function render(devices, connectedCount) {
-    var body = el("vpn-rows");
-    var count = el("vpn-count");
-    var connected = el("vpn-connected");
+  function renderPeers(peers) {
+    var body = el("vpn-peer-rows");
     if (!body) return;
     body.textContent = "";
-    var rows = Array.isArray(devices) ? devices : [];
-    if (count) count.textContent = String(rows.length);
-    if (connected) {
-      var live = connectedCount;
-      if (live == null) live = rows.filter(function (row) { return row && (row.status === "connected" || row.online); }).length;
-      connected.textContent = String(live);
-    }
+    var rows = Array.isArray(peers) ? peers : [];
     if (!rows.length) {
       var empty = document.createElement("tr");
       var td = document.createElement("td");
-      td.colSpan = 6;
+      td.colSpan = 3;
       td.className = "vpn-empty";
-      td.textContent = "No machine is listed on the Sydney VPN.";
+      td.textContent = "No client is connected to the Sydney Xray node.";
       empty.appendChild(td);
       body.appendChild(empty);
       return;
     }
-    rows.forEach(function (device) {
+    rows.forEach(function (peer) {
       var tr = document.createElement("tr");
-      tr.appendChild(remarkCell(device || {}));
-      tr.appendChild(cell(device.device_name || device.address || ""));
-      tr.appendChild(cell(device.os || ""));
-      tr.appendChild(statusCell(device || {}));
-      tr.appendChild(cell(lastSeenText(device || {})));
-      tr.appendChild(cell(device.address || device.source_ip || ""));
+      [peer.address || "", String(peer.connections || 0), stamp(peer.last_seen)].forEach(function (value) {
+        var td = document.createElement("td");
+        td.textContent = value;
+        tr.appendChild(td);
+      });
       body.appendChild(tr);
     });
+  }
+  function render(panel) {
+    var row = panel && typeof panel === "object" ? panel : null;
+    if (!row) {
+      setText("vpn-xray-state", "Unavailable");
+      setText("vpn-listen-state", "Unavailable");
+      setText("vpn-protocol", "Unavailable");
+      setText("vpn-connections", "0");
+      setText("vpn-version", "");
+      setText("vpn-bind", "127.0.0.1:19090");
+      renderPeers([]);
+      setStatus("Xray dashboard data is not available yet.", true);
+      return;
+    }
+    setText("vpn-xray-state", yn(row.xray_active, "Active", "Down"));
+    setText("vpn-listen-state", yn(row.listen_443, "Listening", "Closed"));
+    setText("vpn-protocol", [row.protocol || "unknown", row.security || "unknown", row.network || ""].filter(Boolean).join(" / "));
+    setText("vpn-connections", String(row.connections || 0));
+    setText("vpn-version", row.xray_version || "");
+    setText("vpn-bind", row.bind || "127.0.0.1:19090");
+    renderPeers(row.peers || []);
+    setStatus(row.generated_at ? ("Updated " + stamp(row.generated_at)) : "");
   }
   function load() {
     if (!panelActive()) return;
     post(LIST_PATH, {}).then(function (data) {
       if (!data || data.ok === false) {
-        setStatus((data && data.error) || "VPN list is unavailable.", true);
+        render(null);
+        setStatus((data && data.error) || "Xray dashboard is unavailable.", true);
         return;
       }
-      render(data.devices || [], data.connected);
-      setStatus(data.generated_at ? ("Updated " + stamp(data.generated_at)) : "");
+      render(data.panel);
     }).catch(function (err) {
       if (String(err && err.message) === "unauthorized") return;
-      setStatus("VPN list is unavailable.", true);
-    });
-  }
-  function saveRemark(input) {
-    var id = input && input.dataset.deviceId;
-    if (!id || saving === id) return;
-    saving = id;
-    post(REMARK_PATH, { id: id, remark: input.value || "" }).then(function (data) {
-      saving = "";
-      if (!data || data.ok === false) {
-        setStatus((data && data.error) || "Remark was not saved.", true);
-        return;
-      }
-      render(data.devices || [], data.connected);
-      setStatus("Remark saved.");
-    }).catch(function (err) {
-      saving = "";
-      if (String(err && err.message) === "unauthorized") return;
-      setStatus("Remark was not saved.", true);
+      render(null);
+      setStatus("Xray dashboard is unavailable.", true);
     });
   }
   function start() {
