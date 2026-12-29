@@ -78,6 +78,7 @@
 .vpn-empty{color:var(--muted);text-align:center;padding:22px 12px}
 .vpn-count-line{margin:8px 2px 0;color:var(--muted);font-size:12px}
 .vpn-account-table{min-width:920px}
+.vpn-account-table th .vpn-add{margin-left:8px;padding:4px 8px;font-size:12px}
 .vpn-share{min-width:120px}
 .vpn-share a{display:block;margin-top:4px;color:var(--blue);font-size:12px}
 .vpn-qr-page{margin:0;min-height:100vh;background:var(--paper);color:var(--ink);font-family:Inter,Segoe UI,system-ui,sans-serif}
@@ -91,7 +92,9 @@
 .vpn-account-table th,.vpn-account-table td,.vpn-account-table button{white-space:nowrap}
 @media (max-width:800px){
   .vpn-account-table{min-width:0}
-  .vpn-account-table thead{display:none}
+  .vpn-account-table thead{display:block}
+  .vpn-account-table thead tr,.vpn-account-table thead th{display:block}
+  .vpn-account-table thead th:not(:first-child){display:none}
   .vpn-account-table,.vpn-account-table tbody,.vpn-account-table tr,.vpn-account-table td{display:block;width:100%}
   .vpn-account-table tr{border-bottom:1px solid #e8eef5;padding:8px 0}
   .vpn-account-table td{border:0;padding:6px 12px;white-space:normal}

@@ -20,7 +20,9 @@ test("VPN page lists Xray accounts and does not restore the Tailscale table", ()
   assert.match(html, /id="vpn-account-rows"/);
   assert.doesNotMatch(html, /Remark name/);
   assert.doesNotMatch(html, /Tailscale network/);
-  assert.match(html, /tbot-ui-vpn\.js\?v=20261229-qr1/);
+  assert.match(html, /tbot-ui-vpn\.js\?v=20261229-add1/);
+  assert.match(html, /id="vpn-add"/);
+  assert.match(html, /添加设备/);
   assert.match(nav, /"vpn":\["VPN"/);
 });
 
@@ -29,6 +31,8 @@ test("VPN page can edit remarks, expiry, and revoke through the owner routes", (
   assert.match(vpn, /\/api\/ui\/owner\/vpn\/remark"/);
   assert.match(vpn, /\/api\/ui\/owner\/vpn\/expire"/);
   assert.match(vpn, /\/api\/ui\/owner\/vpn\/revoke"/);
+  assert.match(vpn, /\/api\/ui\/owner\/vpn\/add"/);
+  assert.match(vpn, /vpn-add/);
   assert.match(vpn, /永久/);
   assert.match(vpn, /注销/);
   assert.match(vpn, /data\.accounts/);
@@ -50,6 +54,7 @@ test("VPN table opens a login-protected normal-size QR window instead of a thumb
   assert.match(qrJs, /\/api\/ui\/owner\/vpn/);
   assert.match(qrJs, /credentials: "include"/);
   assert.match(qrJs, /account/);
+  assert.match(qrJs, /\[1-4\]\[0-9\]\|50/);
   assert.doesNotMatch(qrJs, /share_url/);
   assert.match(qrJs, /data:image\/svg\+xml/);
   assert.match(css, /\.vpn-qr-image\{[^}]*width:min\(360px,86vw\)/);

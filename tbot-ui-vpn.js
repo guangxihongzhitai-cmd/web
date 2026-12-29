@@ -5,6 +5,7 @@
   var REMARK_PATH = "/api/ui/owner/vpn/remark";
   var EXPIRE_PATH = "/api/ui/owner/vpn/expire";
   var REVOKE_PATH = "/api/ui/owner/vpn/revoke";
+  var ADD_PATH = "/api/ui/owner/vpn/add";
   var timer = 0;
   var busy = "";
 
@@ -315,6 +316,25 @@
     if (refresh) refresh.addEventListener("click", function (event) {
       event.preventDefault();
       load();
+    });
+    var add = el("vpn-add");
+    if (add) add.addEventListener("click", function (event) {
+      event.preventDefault();
+      if (busy) return;
+      busy = "add";
+      post(ADD_PATH, {}).then(function (data) {
+        busy = "";
+        if (!data || data.ok === false) {
+          setStatus((data && data.error) || "添加设备未完成。", true);
+          return;
+        }
+        renderAll(data);
+        setStatus("已添加新设备。");
+      }).catch(function (err) {
+        busy = "";
+        if (String(err && err.message) === "unauthorized") return;
+        setStatus("添加设备未完成。", true);
+      });
     });
     window.addEventListener("hashchange", function () {
       if (panelActive()) start();

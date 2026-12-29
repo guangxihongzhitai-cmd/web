@@ -7,7 +7,7 @@
   function accountId() {
     var params = new URLSearchParams(window.location.search || "");
     var value = String(params.get("account") || "").trim();
-    return /^(?:[1-9]|10)$/.test(value) ? value : "";
+    return /^(?:[1-9]|[1-4][0-9]|50)$/.test(value) ? value : "";
   }
   function setStatus(text, isError) {
     var node = el("vpn-qr-status");
