@@ -232,7 +232,7 @@
     if (!rows.length) {
       var empty = document.createElement("tr");
       var td = document.createElement("td");
-      td.colSpan = 7;
+      td.colSpan = 8;
       td.className = "vpn-empty";
       td.textContent = "账号列表尚未就绪。";
       empty.appendChild(td);
@@ -249,6 +249,15 @@
       var revoke = revokeCell(account || {});
       var traffic = document.createElement("td");
       traffic.textContent = trafficText(account || {});
+      var query = document.createElement("td");
+      var queryButton = document.createElement("button");
+      queryButton.type = "button";
+      queryButton.className = "module-action";
+      queryButton.textContent = "查询";
+      queryButton.addEventListener("click", function () {
+        window.open("./tbot-ui-vpn-traffic.html?account=" + encodeURIComponent(String((account && account.id) || "")), "_blank", "noopener");
+      });
+      query.appendChild(queryButton);
       var status = document.createElement("td");
       status.textContent = statusText(account || {});
       remark.dataset.label = "备注名";
@@ -257,6 +266,7 @@
       expiry.dataset.label = "到期";
       revoke.dataset.label = "注销";
       traffic.dataset.label = "月流量";
+      query.dataset.label = "流量查询";
       status.dataset.label = "连接状态";
       tr.appendChild(remark);
       tr.appendChild(share);
@@ -264,6 +274,7 @@
       tr.appendChild(expiry);
       tr.appendChild(revoke);
       tr.appendChild(traffic);
+      tr.appendChild(query);
       tr.appendChild(status);
       body.appendChild(tr);
     });
