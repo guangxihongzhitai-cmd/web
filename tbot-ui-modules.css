@@ -77,6 +77,20 @@
 .vpn-remark{box-sizing:border-box;width:100%;min-width:140px;border:1px solid var(--line);border-radius:4px;padding:7px 8px;font:inherit;color:#20344b;background:#fff}
 .vpn-empty{color:var(--muted);text-align:center;padding:22px 12px}
 .vpn-count-line{margin:8px 2px 0;color:var(--muted);font-size:12px}
+.vpn-account-table{min-width:920px}
+.vpn-share{min-width:120px}
+.vpn-share a{display:inline-block;margin-top:4px;color:var(--blue);font-size:12px}
+.vpn-expiry{display:flex;flex-wrap:wrap;gap:4px}
+.vpn-expiry select{border:1px solid var(--line);border-radius:4px;padding:4px;background:#fff;color:#20344b}
+.vpn-account-table th,.vpn-account-table td,.vpn-account-table button{white-space:nowrap}
+@media (max-width:800px){
+  .vpn-account-table{min-width:0}
+  .vpn-account-table thead{display:none}
+  .vpn-account-table,.vpn-account-table tbody,.vpn-account-table tr,.vpn-account-table td{display:block;width:100%}
+  .vpn-account-table tr{border-bottom:1px solid #e8eef5;padding:8px 0}
+  .vpn-account-table td{border:0;padding:6px 12px;white-space:normal}
+  .vpn-account-table td::before{content:attr(data-label);display:block;color:var(--muted);font-size:11px;margin-bottom:4px}
+}
 .vpn-state{display:inline-block;min-width:78px;padding:2px 8px;border-radius:999px;font-size:12px;text-align:center}
 .vpn-state.is-connected{color:#0f6b3c;background:#e5f6ec}
 .vpn-state.is-offline{color:#6b7280;background:#f3f4f6}
