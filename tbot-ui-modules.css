@@ -79,7 +79,13 @@
 .vpn-count-line{margin:8px 2px 0;color:var(--muted);font-size:12px}
 .vpn-account-table{min-width:920px}
 .vpn-share{min-width:120px}
-.vpn-share a{display:inline-block;margin-top:4px;color:var(--blue);font-size:12px}
+.vpn-share a{display:block;margin-top:4px;color:var(--blue);font-size:12px}
+.vpn-qr-page{margin:0;min-height:100vh;background:var(--paper);color:var(--ink);font-family:Inter,Segoe UI,system-ui,sans-serif}
+.vpn-qr-shell{max-width:520px;margin:0 auto;padding:32px 20px;text-align:center}
+.vpn-qr-shell h1{margin:0 0 8px;font-size:24px}
+.vpn-qr-shell p{margin:0 0 20px;color:var(--muted);font-size:14px}
+.vpn-qr-image{display:block;width:min(360px,86vw);height:auto;aspect-ratio:1/1;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:8px;padding:16px}
+.vpn-qr-image[hidden]{display:none}
 .vpn-expiry{display:flex;flex-wrap:wrap;gap:4px}
 .vpn-expiry select{border:1px solid var(--line);border-radius:4px;padding:4px;background:#fff;color:#20344b}
 .vpn-account-table th,.vpn-account-table td,.vpn-account-table button{white-space:nowrap}

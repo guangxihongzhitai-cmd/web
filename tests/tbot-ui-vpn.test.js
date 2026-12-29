@@ -6,6 +6,10 @@ const path = require("node:path");
 const html = fs.readFileSync(path.join(__dirname, "../tbot-ui.html"), "utf8");
 const nav = fs.readFileSync(path.join(__dirname, "../tbot-ui-nav-20260810.js"), "utf8");
 const vpn = fs.readFileSync(path.join(__dirname, "../tbot-ui-vpn.js"), "utf8");
+const qrHtml = fs.readFileSync(path.join(__dirname, "../tbot-ui-vpn-qr.html"), "utf8");
+const qrJs = fs.readFileSync(path.join(__dirname, "../tbot-ui-vpn-qr.js"), "utf8");
+const qrSession = fs.readFileSync(path.join(__dirname, "../tbot-ui-vpn-qr-session.js"), "utf8");
+const css = fs.readFileSync(path.join(__dirname, "../tbot-ui-modules.css"), "utf8");
 
 test("VPN page lists Xray accounts and does not restore the Tailscale table", () => {
   assert.match(html, /data-module="vpn"/);
@@ -16,7 +20,7 @@ test("VPN page lists Xray accounts and does not restore the Tailscale table", ()
   assert.match(html, /id="vpn-account-rows"/);
   assert.doesNotMatch(html, /Remark name/);
   assert.doesNotMatch(html, /Tailscale network/);
-  assert.match(html, /tbot-ui-vpn\.js\?v=20261229-acct2/);
+  assert.match(html, /tbot-ui-vpn\.js\?v=20261229-qr1/);
   assert.match(nav, /"vpn":\["VPN"/);
 });
 
@@ -28,4 +32,26 @@ test("VPN page can edit remarks, expiry, and revoke through the owner routes", (
   assert.match(vpn, /永久/);
   assert.match(vpn, /注销/);
   assert.match(vpn, /data\.accounts/);
+});
+
+test("VPN table opens a login-protected normal-size QR window instead of a thumbnail", () => {
+  assert.match(vpn, /查看二维码/);
+  assert.match(vpn, /tbot-ui-vpn-qr\.html\?account=/);
+  assert.match(vpn, /target = "_blank"/);
+  assert.match(vpn, /复制\/导入 URL/);
+  assert.doesNotMatch(vpn, /image\.width = 72/);
+  assert.doesNotMatch(vpn, /data:image\/svg\+xml/);
+  assert.doesNotMatch(vpn, /share_url.*tbot-ui-vpn-qr/);
+  assert.match(qrHtml, /tbot-ui-vpn-qr-session\.js/);
+  assert.match(qrHtml, /tbot-ui-vpn-qr\.js/);
+  assert.match(qrHtml, /img-src 'self' data: blob:/);
+  assert.match(qrSession, /\/api\/ui\/session/);
+  assert.match(qrSession, /tbot-login\.html/);
+  assert.match(qrJs, /\/api\/ui\/owner\/vpn/);
+  assert.match(qrJs, /credentials: "include"/);
+  assert.match(qrJs, /account/);
+  assert.doesNotMatch(qrJs, /share_url/);
+  assert.match(qrJs, /data:image\/svg\+xml/);
+  assert.match(css, /\.vpn-qr-image\{[^}]*width:min\(360px,86vw\)/);
+  assert.match(css, /aspect-ratio:1\/1/);
 });
