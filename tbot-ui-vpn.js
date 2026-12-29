@@ -5,6 +5,7 @@
   var REMARK_PATH = "/api/ui/owner/vpn/remark";
   var EXPIRE_PATH = "/api/ui/owner/vpn/expire";
   var REVOKE_PATH = "/api/ui/owner/vpn/revoke";
+  var ADD_PATH = "/api/ui/owner/vpn/add";
   var timer = 0;
   var busy = "";
 
@@ -231,7 +232,7 @@
     if (!rows.length) {
       var empty = document.createElement("tr");
       var td = document.createElement("td");
-      td.colSpan = 7;
+      td.colSpan = 8;
       td.className = "vpn-empty";
       td.textContent = "账号列表尚未就绪。";
       empty.appendChild(td);
@@ -248,6 +249,15 @@
       var revoke = revokeCell(account || {});
       var traffic = document.createElement("td");
       traffic.textContent = trafficText(account || {});
+      var query = document.createElement("td");
+      var queryButton = document.createElement("button");
+      queryButton.type = "button";
+      queryButton.className = "module-action";
+      queryButton.textContent = "查询";
+      queryButton.addEventListener("click", function () {
+        window.open("./tbot-ui-vpn-traffic.html?account=" + encodeURIComponent(String((account && account.id) || "")), "_blank", "noopener");
+      });
+      query.appendChild(queryButton);
       var status = document.createElement("td");
       status.textContent = statusText(account || {});
       remark.dataset.label = "备注名";
@@ -256,6 +266,7 @@
       expiry.dataset.label = "到期";
       revoke.dataset.label = "注销";
       traffic.dataset.label = "月流量";
+      query.dataset.label = "流量查询";
       status.dataset.label = "连接状态";
       tr.appendChild(remark);
       tr.appendChild(share);
@@ -263,6 +274,7 @@
       tr.appendChild(expiry);
       tr.appendChild(revoke);
       tr.appendChild(traffic);
+      tr.appendChild(query);
       tr.appendChild(status);
       body.appendChild(tr);
     });
@@ -315,6 +327,25 @@
     if (refresh) refresh.addEventListener("click", function (event) {
       event.preventDefault();
       load();
+    });
+    var add = el("vpn-add");
+    if (add) add.addEventListener("click", function (event) {
+      event.preventDefault();
+      if (busy) return;
+      busy = "add";
+      post(ADD_PATH, {}).then(function (data) {
+        busy = "";
+        if (!data || data.ok === false) {
+          setStatus((data && data.error) || "添加设备未完成。", true);
+          return;
+        }
+        renderAll(data);
+        setStatus("已添加新设备。");
+      }).catch(function (err) {
+        busy = "";
+        if (String(err && err.message) === "unauthorized") return;
+        setStatus("添加设备未完成。", true);
+      });
     });
     window.addEventListener("hashchange", function () {
       if (panelActive()) start();
