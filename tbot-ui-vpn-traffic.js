@@ -29,10 +29,13 @@
     return (value / (1024 * 1024 * 1024)).toFixed(2) + " GB";
   }
   var MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-  function selectedMonth() {
+  function selectedYear() {
     var yearNode = el("vpn-traffic-year");
+    return yearNode ? String(yearNode.value || "").trim() : "";
+  }
+  function selectedMonth() {
+    var year = selectedYear();
     var monthNode = el("vpn-traffic-month");
-    var year = yearNode ? String(yearNode.value || "") : "";
     var month = monthNode ? String(monthNode.value || "") : "";
     if (!/^\d{4}$/.test(year) || !/^\d{2}$/.test(month)) return "";
     return year + "-" + month;
@@ -42,17 +45,9 @@
     var monthNode = el("vpn-traffic-month");
     if (!yearNode || !monthNode) return;
     var now = new Date();
-    var year = now.getFullYear();
     var month = String(now.getMonth() + 1).padStart(2, "0");
-    yearNode.textContent = "";
+    yearNode.value = String(now.getFullYear());
     monthNode.textContent = "";
-    for (var y = year - 5; y <= year + 1; y += 1) {
-      var yearOption = document.createElement("option");
-      yearOption.value = String(y);
-      yearOption.textContent = String(y);
-      yearOption.selected = y === year;
-      yearNode.appendChild(yearOption);
-    }
     for (var m = 1; m <= 12; m += 1) {
       var monthOption = document.createElement("option");
       var value = String(m).padStart(2, "0");
@@ -67,6 +62,10 @@
     var month = selectedMonth();
     if (!id) {
       setText("vpn-traffic-status", "Invalid account number.", true);
+      return;
+    }
+    if (!/^\d{4}$/.test(selectedYear())) {
+      setText("vpn-traffic-status", "Enter a 4-digit year.", true);
       return;
     }
     if (!/^\d{4}-\d{2}$/.test(month)) {

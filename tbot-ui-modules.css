@@ -89,7 +89,8 @@
 .vpn-qr-image[hidden]{display:none}
 .vpn-traffic-shell .vpn-traffic-month{display:flex;justify-content:center;gap:12px;margin:0 0 12px;color:var(--muted);font-size:14px}
 .vpn-traffic-shell .vpn-traffic-month label{display:block}
-.vpn-traffic-shell .vpn-traffic-month select{display:block;margin:8px auto 0;padding:8px;border:1px solid var(--line);border-radius:4px;background:#fff;color:#20344b}
+.vpn-traffic-shell .vpn-traffic-month select,.vpn-traffic-shell .vpn-traffic-month input{display:block;margin:8px auto 0;padding:8px;border:1px solid var(--line);border-radius:4px;background:#fff;color:#20344b}
+.vpn-traffic-shell .vpn-traffic-month input{width:5.5em;text-align:center}
 .vpn-traffic-shell .module-action{margin-top:4px}
 #vpn-traffic-result{margin-top:18px;font-size:22px;color:#20344b}
 .vpn-expiry{display:flex;flex-wrap:wrap;gap:4px}
