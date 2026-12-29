@@ -17,58 +17,10 @@
     if (/^https?:\/\//i.test(raw)) return raw;
     return API + (raw.charAt(0) === "/" ? raw : ("/" + raw));
   }
-  function bindAuthedMedia(el, url, asLink) {
-    fetch(url, {credentials: "include", cache: "no-store"}).then(function (response) {
-      if (!response.ok) throw new Error("media");
-      return response.blob();
-    }).then(function (blob) {
-      var blobUrl = URL.createObjectURL(blob);
-      if (asLink) {
-        el.href = blobUrl;
-        el.target = "_blank";
-        el.rel = "noopener noreferrer";
-      } else {
-        el.src = blobUrl;
-      }
-    }).catch(function () {
-      if (asLink) el.textContent = (el.textContent || "Attachment") + " (unavailable)";
-    });
-  }
   function appendMessageMedia(parent, media) {
-    if (!parent || !Array.isArray(media) || !media.length) return;
-    var box = document.createElement("div");
-    box.className = "client-message-media-wrap";
-    media.forEach(function (item) {
-      if (!item || typeof item !== "object") return;
-      var url = mediaUrl(item);
-      if (!url) return;
-      var kind = asText(item.kind).toLowerCase();
-      if (kind === "image") {
-        var img = document.createElement("img");
-        img.className = "client-message-media";
-        img.loading = "lazy";
-        img.alt = asText(item.label) || "Photo";
-        bindAuthedMedia(img, url, false);
-        box.appendChild(img);
-      } else if (kind === "video") {
-        var video = document.createElement("video");
-        video.className = "client-message-media";
-        video.controls = true;
-        bindAuthedMedia(video, url, false);
-        box.appendChild(video);
-      } else {
-        var link = document.createElement("a");
-        link.className = "client-message-attachment";
-        link.href = url;
-        link.target = "_blank";
-        link.rel = "noopener noreferrer";
-        link.textContent = asText(item.label) || "Open attachment";
-        bindAuthedMedia(link, url, true);
-        box.appendChild(link);
-      }
-    });
-    if (box.childNodes.length) parent.appendChild(box);
+    window.tbotChatMedia.render(parent, media, mediaUrl);
   }
+
   function isStaff(client) { return !!(client && (client.role === "staff" || client.role_label === "Staff")); }
   function shownPhone(client) {
     if (!client || typeof client !== "object") return "";
