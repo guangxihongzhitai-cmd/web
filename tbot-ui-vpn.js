@@ -2,7 +2,11 @@
   "use strict";
   var API = "https://api.hongzhtaichina.com";
   var LIST_PATH = "/api/ui/owner/vpn";
+  var REMARK_PATH = "/api/ui/owner/vpn/remark";
+  var EXPIRE_PATH = "/api/ui/owner/vpn/expire";
+  var REVOKE_PATH = "/api/ui/owner/vpn/revoke";
   var timer = 0;
+  var busy = "";
 
   function el(id) { return document.getElementById(id); }
   function panelActive() {
@@ -46,32 +50,226 @@
   function yn(value, yes, no) {
     return value ? yes : no;
   }
-  function renderPeers(peers) {
-    var body = el("vpn-peer-rows");
+  function trafficText(account) {
+    if (!account || account.month_ready !== true || account.month_bytes == null) return "统计未启用";
+    var bytes = Number(account.month_bytes || 0);
+    if (bytes < 1024) return bytes + " B";
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+    if (bytes < 1024 * 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+    return (bytes / (1024 * 1024 * 1024)).toFixed(2) + " GB";
+  }
+  function statusText(account) {
+    if (account && account.expired) return "已到期";
+    if (account && account.connected) return "已连接";
+    if (account && account.reload_required) return "待重载";
+    return "未连接";
+  }
+  function option(value, label, selected) {
+    var node = document.createElement("option");
+    node.value = value;
+    node.textContent = label;
+    node.selected = Boolean(selected);
+    return node;
+  }
+  function expiryCell(account) {
+    var td = document.createElement("td");
+    var wrap = document.createElement("div");
+    wrap.className = "vpn-expiry";
+    var mode = document.createElement("select");
+    mode.setAttribute("aria-label", "到期");
+    var permanent = !account.expires_on;
+    mode.appendChild(option("permanent", "永久", permanent));
+    mode.appendChild(option("date", "日期", !permanent));
+    var year = document.createElement("select");
+    var month = document.createElement("select");
+    var day = document.createElement("select");
+    year.setAttribute("aria-label", "年");
+    month.setAttribute("aria-label", "月");
+    day.setAttribute("aria-label", "日");
+    var current = String(account.expires_on || "");
+    var now = new Date();
+    var selectedYear = current ? Number(current.slice(0, 4)) : now.getFullYear();
+    var selectedMonth = current ? Number(current.slice(5, 7)) : now.getMonth() + 1;
+    var selectedDay = current ? Number(current.slice(8, 10)) : now.getDate();
+    for (var y = now.getFullYear(); y <= now.getFullYear() + 5; y += 1) year.appendChild(option(String(y), String(y), y === selectedYear));
+    for (var m = 1; m <= 12; m += 1) month.appendChild(option(String(m), String(m), m === selectedMonth));
+    for (var d = 1; d <= 31; d += 1) day.appendChild(option(String(d), String(d), d === selectedDay));
+    function syncDisabled() {
+      var locked = mode.value === "permanent";
+      year.disabled = locked;
+      month.disabled = locked;
+      day.disabled = locked;
+    }
+    function save() {
+      if (busy) return;
+      var expires = mode.value === "permanent" ? "永久" : (
+        year.value + "-" + String(month.value).padStart(2, "0") + "-" + String(day.value).padStart(2, "0")
+      );
+      busy = account.id;
+      post(EXPIRE_PATH, { id: account.id, expires_on: expires }).then(function (data) {
+        busy = "";
+        if (!data || data.ok === false) {
+          setStatus((data && data.error) || "到期日未保存。", true);
+          return;
+        }
+        renderAll(data);
+        setStatus("到期日已保存。");
+      }).catch(function (err) {
+        busy = "";
+        if (String(err && err.message) === "unauthorized") return;
+        setStatus("到期日未保存。", true);
+      });
+    }
+    mode.addEventListener("change", function () { syncDisabled(); save(); });
+    year.addEventListener("change", save);
+    month.addEventListener("change", save);
+    day.addEventListener("change", save);
+    syncDisabled();
+    wrap.appendChild(mode);
+    wrap.appendChild(year);
+    wrap.appendChild(month);
+    wrap.appendChild(day);
+    td.appendChild(wrap);
+    return td;
+  }
+  function remarkCell(account) {
+    var td = document.createElement("td");
+    var input = document.createElement("input");
+    input.type = "text";
+    input.maxLength = 40;
+    input.className = "vpn-remark";
+    input.value = account.remark || "";
+    input.setAttribute("aria-label", "备注名");
+    input.addEventListener("keydown", function (event) {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        input.blur();
+      }
+    });
+    input.addEventListener("blur", function () {
+      if (busy === account.id) return;
+      busy = account.id;
+      post(REMARK_PATH, { id: account.id, remark: input.value || "" }).then(function (data) {
+        busy = "";
+        if (!data || data.ok === false) {
+          setStatus((data && data.error) || "备注名未保存。", true);
+          return;
+        }
+        renderAll(data);
+        setStatus("备注名已保存。");
+      }).catch(function (err) {
+        busy = "";
+        if (String(err && err.message) === "unauthorized") return;
+        setStatus("备注名未保存。", true);
+      });
+    });
+    td.appendChild(input);
+    return td;
+  }
+  function shareCell(account) {
+    var td = document.createElement("td");
+    td.className = "vpn-share";
+    if (!account.share_url) {
+      td.textContent = account.expired ? "已到期" : "分享参数未就绪";
+      return td;
+    }
+    if (account.qr_svg) {
+      var image = document.createElement("img");
+      image.alt = "QR";
+      image.width = 72;
+      image.height = 72;
+      image.src = "data:image/svg+xml;utf8," + encodeURIComponent(account.qr_svg);
+      td.appendChild(image);
+    }
+    var link = document.createElement("a");
+    link.href = account.share_url;
+    link.textContent = "复制/导入 URL";
+    link.addEventListener("click", function (event) {
+      event.preventDefault();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(account.share_url).then(function () {
+          setStatus("URL 已复制。");
+        }).catch(function () {
+          setStatus(account.share_url);
+        });
+      } else {
+        setStatus(account.share_url);
+      }
+    });
+    td.appendChild(link);
+    return td;
+  }
+  function revokeCell(account) {
+    var td = document.createElement("td");
+    var button = document.createElement("button");
+    button.type = "button";
+    button.className = "module-action";
+    button.textContent = "注销";
+    button.addEventListener("click", function () {
+      if (busy) return;
+      busy = account.id;
+      post(REVOKE_PATH, { id: account.id }).then(function (data) {
+        busy = "";
+        if (!data || data.ok === false) {
+          setStatus((data && data.error) || "注销未完成。", true);
+          return;
+        }
+        renderAll(data);
+        setStatus("已签发新的二维码和 URL。若 API 已启用，旧凭证已从节点移除。");
+      }).catch(function (err) {
+        busy = "";
+        if (String(err && err.message) === "unauthorized") return;
+        setStatus("注销未完成。", true);
+      });
+    });
+    td.appendChild(button);
+    return td;
+  }
+  function renderAccounts(accounts) {
+    var body = el("vpn-account-rows");
     if (!body) return;
     body.textContent = "";
-    var rows = Array.isArray(peers) ? peers : [];
+    var rows = Array.isArray(accounts) ? accounts : [];
     if (!rows.length) {
       var empty = document.createElement("tr");
       var td = document.createElement("td");
-      td.colSpan = 3;
+      td.colSpan = 7;
       td.className = "vpn-empty";
-      td.textContent = "No client is connected to the Sydney Xray node.";
+      td.textContent = "账号列表尚未就绪。";
       empty.appendChild(td);
       body.appendChild(empty);
       return;
     }
-    rows.forEach(function (peer) {
+    rows.forEach(function (account) {
       var tr = document.createElement("tr");
-      [peer.address || "", String(peer.connections || 0), stamp(peer.last_seen)].forEach(function (value) {
-        var td = document.createElement("td");
-        td.textContent = value;
-        tr.appendChild(td);
-      });
+      var remark = remarkCell(account || {});
+      var share = shareCell(account || {});
+      var ip = document.createElement("td");
+      ip.textContent = (account && (account.ip || account.last_seen)) ? (account.ip || stamp(account.last_seen)) : "";
+      var expiry = expiryCell(account || {});
+      var revoke = revokeCell(account || {});
+      var traffic = document.createElement("td");
+      traffic.textContent = trafficText(account || {});
+      var status = document.createElement("td");
+      status.textContent = statusText(account || {});
+      remark.dataset.label = "备注名";
+      share.dataset.label = "二维码/URL";
+      ip.dataset.label = "IP";
+      expiry.dataset.label = "到期";
+      revoke.dataset.label = "注销";
+      traffic.dataset.label = "月流量";
+      status.dataset.label = "连接状态";
+      tr.appendChild(remark);
+      tr.appendChild(share);
+      tr.appendChild(ip);
+      tr.appendChild(expiry);
+      tr.appendChild(revoke);
+      tr.appendChild(traffic);
+      tr.appendChild(status);
       body.appendChild(tr);
     });
   }
-  function render(panel) {
+  function renderPanel(panel) {
     var row = panel && typeof panel === "object" ? panel : null;
     if (!row) {
       setText("vpn-xray-state", "Unavailable");
@@ -80,8 +278,6 @@
       setText("vpn-connections", "0");
       setText("vpn-version", "");
       setText("vpn-bind", "127.0.0.1:19090");
-      renderPeers([]);
-      setStatus("Xray dashboard data is not available yet.", true);
       return;
     }
     setText("vpn-xray-state", yn(row.xray_active, "Active", "Down"));
@@ -90,21 +286,24 @@
     setText("vpn-connections", String(row.connections || 0));
     setText("vpn-version", row.xray_version || "");
     setText("vpn-bind", row.bind || "127.0.0.1:19090");
-    renderPeers(row.peers || []);
-    setStatus(row.generated_at ? ("Updated " + stamp(row.generated_at)) : "");
+  }
+  function renderAll(data) {
+    renderPanel(data && data.panel);
+    renderAccounts(data && data.accounts);
   }
   function load() {
     if (!panelActive()) return;
     post(LIST_PATH, {}).then(function (data) {
       if (!data || data.ok === false) {
-        render(null);
+        renderAll(null);
         setStatus((data && data.error) || "Xray dashboard is unavailable.", true);
         return;
       }
-      render(data.panel);
+      renderAll(data);
+      setStatus(data.generated_at ? ("Updated " + stamp(data.generated_at)) : "");
     }).catch(function (err) {
       if (String(err && err.message) === "unauthorized") return;
-      render(null);
+      renderAll(null);
       setStatus("Xray dashboard is unavailable.", true);
     });
   }
