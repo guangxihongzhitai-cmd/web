@@ -215,7 +215,7 @@
           return;
         }
         renderAll(data);
-        setStatus("已签发新的二维码和 URL。节点重载后旧凭证失效。");
+        setStatus("已签发新的二维码和 URL。若 API 已启用，旧凭证已从节点移除。");
       }).catch(function (err) {
         busy = "";
         if (String(err && err.message) === "unauthorized") return;
