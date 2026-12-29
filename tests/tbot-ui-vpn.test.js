@@ -25,8 +25,12 @@ test("VPN page lists Xray accounts and does not restore the Tailscale table", ()
   assert.match(html, /<th>Monthly traffic<\/th><th>Traffic query<\/th><th>Status<\/th>/);
   assert.match(html, /id="vpn-account-rows"/);
   assert.doesNotMatch(html, /Tailscale network/);
-  assert.match(html, /tbot-ui-vpn\.js\?v=20261229-en4/);
-  assert.match(html, /tbot-ui-modules\.css\?v=20261229-en1/);
+  assert.match(html, /tbot-ui-vpn\.js\?v=20261229-en5/);
+  assert.match(html, /tbot-ui-modules\.css\?v=20261229-en5/);
+  assert.match(html, /Lightsail remaining/);
+  assert.match(html, /vpn-transfer-remaining/);
+  assert.match(vpn, /vpn-transfer-remaining/);
+  assert.match(css, /repeat\(5,minmax\(0,1fr\)\)/);
   assert.match(html, /id="vpn-add"/);
   assert.match(html, /Add device/);
   assert.match(nav, /"vpn":\["VPN"/);
