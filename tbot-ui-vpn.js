@@ -173,16 +173,14 @@
       td.textContent = account.expired ? "已到期" : "分享参数未就绪";
       return td;
     }
-    if (account.qr_svg) {
-      var image = document.createElement("img");
-      image.alt = "QR";
-      image.width = 72;
-      image.height = 72;
-      image.src = "data:image/svg+xml;utf8," + encodeURIComponent(account.qr_svg);
-      td.appendChild(image);
-    }
+    var qrLink = document.createElement("a");
+    qrLink.href = "./tbot-ui-vpn-qr.html?account=" + encodeURIComponent(String(account.id || ""));
+    qrLink.target = "_blank";
+    qrLink.rel = "noopener";
+    qrLink.textContent = "查看二维码";
+    td.appendChild(qrLink);
     var link = document.createElement("a");
-    link.href = account.share_url;
+    link.href = "#";
     link.textContent = "复制/导入 URL";
     link.addEventListener("click", function (event) {
       event.preventDefault();
