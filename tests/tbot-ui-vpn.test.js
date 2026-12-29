@@ -89,14 +89,23 @@ test("VPN table opens a login-protected monthly traffic query page", () => {
   assert.match(vpn, /window\.open/);
   assert.doesNotMatch(vpn, /share_url.*tbot-ui-vpn-traffic/);
   assert.match(trafficHtml, /tbot-ui-vpn-qr-session\.js/);
-  assert.match(trafficHtml, /type="month"/);
+  assert.doesNotMatch(trafficHtml, /type="month"/);
+  assert.match(trafficHtml, /id="vpn-traffic-year"/);
+  assert.match(trafficHtml, /id="vpn-traffic-month"/);
+  assert.match(trafficHtml, /<label>Year/);
+  assert.match(trafficHtml, /<label>Month/);
   assert.match(trafficHtml, /Traffic query/);
-  assert.match(trafficHtml, /tbot-ui-vpn-traffic\.js\?v=20261229-en1/);
+  assert.match(trafficHtml, /tbot-ui-vpn-traffic\.js\?v=20261229-en2/);
+  assert.match(trafficHtml, /tbot-ui-modules\.css\?v=20261229-en2/);
   assert.match(trafficJs, /\/api\/ui\/owner\/vpn\/traffic/);
   assert.match(trafficJs, /credentials: "include"/);
+  assert.match(trafficJs, /January/);
+  assert.match(trafficJs, /December/);
+  assert.match(trafficJs, /year \+ "-" \+ month/);
   assert.match(trafficJs, /No record/);
   assert.doesNotMatch(trafficJs, /share_url/);
   assert.match(css, /vpn-traffic-month/);
+  assert.doesNotMatch(css, /input\[type="month"\]/);
   assert.doesNotMatch(trafficHtml, chineseUi);
 });
 
