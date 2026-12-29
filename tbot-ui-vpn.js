@@ -210,18 +210,51 @@
     td.appendChild(link);
     return td;
   }
-  function deleteCell(account) {
+  function confirmDeleteReady(value) {
+    return String(value || "").trim().toLowerCase() === "delete";
+  }
+  function readDeleteConfirms() {
+    var saved = {};
+    var body = el("vpn-account-rows");
+    if (!body || !body.querySelectorAll) return saved;
+    Array.prototype.forEach.call(body.querySelectorAll("tr[data-account-id]"), function (tr) {
+      var id = tr.getAttribute("data-account-id");
+      var input = tr.querySelector(".vpn-delete-confirm");
+      if (id && input) saved[id] = input.value || "";
+    });
+    return saved;
+  }
+  function deleteCell(account, savedConfirm) {
     var td = document.createElement("td");
+    var wrap = document.createElement("div");
+    wrap.className = "vpn-delete";
+    var input = document.createElement("input");
+    input.type = "text";
+    input.className = "vpn-delete-confirm";
+    input.placeholder = "delete";
+    input.setAttribute("autocomplete", "off");
+    input.setAttribute("spellcheck", "false");
+    input.setAttribute("aria-label", "Type delete to confirm");
+    input.value = savedConfirm || "";
     var button = document.createElement("button");
     button.type = "button";
     button.className = "module-action";
     button.textContent = "Delete";
+    function syncDeleteButton() {
+      button.disabled = Boolean(busy) || !confirmDeleteReady(input.value);
+    }
+    input.addEventListener("input", syncDeleteButton);
     button.addEventListener("click", function () {
       if (busy) return;
+      if (!confirmDeleteReady(input.value)) return;
       busy = account.id;
+      button.disabled = true;
+      input.disabled = true;
       post(DELETE_PATH, { id: account.id }).then(function (data) {
         busy = "";
         if (!data || data.ok === false) {
+          input.disabled = false;
+          syncDeleteButton();
           setStatus((data && data.error) || "Delete did not finish.", true);
           return;
         }
@@ -229,16 +262,22 @@
         setStatus("Device deleted.");
       }).catch(function (err) {
         busy = "";
+        input.disabled = false;
+        syncDeleteButton();
         if (String(err && err.message) === "unauthorized") return;
         setStatus("Delete did not finish.", true);
       });
     });
-    td.appendChild(button);
+    syncDeleteButton();
+    wrap.appendChild(input);
+    wrap.appendChild(button);
+    td.appendChild(wrap);
     return td;
   }
   function renderAccounts(accounts) {
     var body = el("vpn-account-rows");
     if (!body) return;
+    var savedConfirms = readDeleteConfirms();
     body.textContent = "";
     var rows = Array.isArray(accounts) ? accounts : [];
     if (!rows.length) {
@@ -253,12 +292,13 @@
     }
     rows.forEach(function (account) {
       var tr = document.createElement("tr");
+      var accountId = String((account && account.id) || "");
+      if (accountId) tr.setAttribute("data-account-id", accountId);
       var remark = remarkCell(account || {});
       var share = shareCell(account || {});
       var ip = document.createElement("td");
       ip.textContent = (account && (account.ip || account.last_seen)) ? (account.ip || stamp(account.last_seen)) : "";
       var expiry = expiryCell(account || {});
-      var revoke = deleteCell(account || {});
       var traffic = document.createElement("td");
       traffic.textContent = trafficText(account || {});
       var query = document.createElement("td");
@@ -272,22 +312,23 @@
       query.appendChild(queryButton);
       var status = document.createElement("td");
       status.textContent = statusText(account || {});
+      var revoke = deleteCell(account || {}, savedConfirms[accountId] || "");
       remark.dataset.label = "Remark";
       share.dataset.label = "QR / URL";
       ip.dataset.label = "IP";
       expiry.dataset.label = "Expiry";
-      revoke.dataset.label = "Delete device";
       traffic.dataset.label = "Monthly traffic";
       query.dataset.label = "Traffic query";
       status.dataset.label = "Status";
+      revoke.dataset.label = "Delete device";
       tr.appendChild(remark);
       tr.appendChild(share);
       tr.appendChild(ip);
       tr.appendChild(expiry);
-      tr.appendChild(revoke);
       tr.appendChild(traffic);
       tr.appendChild(query);
       tr.appendChild(status);
+      tr.appendChild(revoke);
       body.appendChild(tr);
     });
   }

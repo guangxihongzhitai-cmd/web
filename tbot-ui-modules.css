@@ -74,12 +74,18 @@
 .vpn-table th,.vpn-table td{padding:10px 12px;border-bottom:1px solid #e8eef5;text-align:left;font-size:13px;color:#20344b;vertical-align:middle}
 .vpn-table th{color:var(--muted);font-size:11px;letter-spacing:.04em;background:#f8fbff}
 .vpn-table tr:last-child td{border-bottom:0}
-.vpn-remark{box-sizing:border-box;width:100%;min-width:140px;border:1px solid var(--line);border-radius:4px;padding:7px 8px;font:inherit;color:#20344b;background:#fff}
+.vpn-remark{box-sizing:border-box;width:100%;min-width:112px;border:1px solid var(--line);border-radius:4px;padding:7px 8px;font:inherit;color:#20344b;background:#fff}
 .vpn-empty{color:var(--muted);text-align:center;padding:22px 12px}
 .vpn-count-line{margin:8px 2px 0;color:var(--muted);font-size:12px}
 .vpn-account-table{min-width:920px}
+.vpn-account-table th,.vpn-account-table td{padding:8px 8px}
+.vpn-delete{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.vpn-delete-confirm{box-sizing:border-box;width:78px;min-width:72px;max-width:84px;border:1px solid var(--line);border-radius:4px;padding:6px 7px;font:inherit;color:#20344b;background:#fff}
+.vpn-delete .module-action:disabled{opacity:.45;cursor:not-allowed}
+.vpn-account-table th:last-child,.vpn-account-table td:last-child{position:sticky;right:0;background:#fff;box-shadow:-8px 0 8px -8px #193b5b33}
+.vpn-account-table th:last-child{background:#f8fbff}
 .vpn-account-table th .vpn-add{margin-left:8px;padding:4px 8px;font-size:12px}
-.vpn-share{min-width:120px}
+.vpn-share{min-width:108px}
 .vpn-share a{display:block;margin-top:4px;color:var(--blue);font-size:12px}
 .vpn-qr-page{margin:0;min-height:100vh;background:var(--paper);color:var(--ink);font-family:Inter,Segoe UI,system-ui,sans-serif}
 .vpn-qr-shell{max-width:520px;margin:0 auto;padding:32px 20px;text-align:center}
@@ -105,6 +111,7 @@
   .vpn-account-table tr{border-bottom:1px solid #e8eef5;padding:8px 0}
   .vpn-account-table td{border:0;padding:6px 12px;white-space:normal}
   .vpn-account-table td::before{content:attr(data-label);display:block;color:var(--muted);font-size:11px;margin-bottom:4px}
+  .vpn-account-table th:last-child,.vpn-account-table td:last-child{position:static;box-shadow:none}
 }
 .vpn-state{display:inline-block;min-width:78px;padding:2px 8px;border-radius:999px;font-size:12px;text-align:center}
 .vpn-state.is-connected{color:#0f6b3c;background:#e5f6ec}
