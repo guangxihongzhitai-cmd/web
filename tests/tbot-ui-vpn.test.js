@@ -25,8 +25,12 @@ test("VPN page lists Xray accounts and does not restore the Tailscale table", ()
   assert.match(html, /<th>Monthly traffic<\/th><th>Traffic query<\/th><th>Status<\/th>/);
   assert.match(html, /id="vpn-account-rows"/);
   assert.doesNotMatch(html, /Tailscale network/);
-  assert.match(html, /tbot-ui-vpn\.js\?v=20261229-en1/);
-  assert.match(html, /tbot-ui-modules\.css\?v=20261229-en1/);
+  assert.match(html, /tbot-ui-vpn\.js\?v=20261229-en5/);
+  assert.match(html, /tbot-ui-modules\.css\?v=20261229-en5/);
+  assert.match(html, /Lightsail remaining/);
+  assert.match(html, /vpn-transfer-remaining/);
+  assert.match(vpn, /vpn-transfer-remaining/);
+  assert.match(css, /repeat\(5,minmax\(0,1fr\)\)/);
   assert.match(html, /id="vpn-add"/);
   assert.match(html, /Add device/);
   assert.match(nav, /"vpn":\["VPN"/);
@@ -65,7 +69,7 @@ test("VPN table opens a login-protected normal-size QR window instead of a thumb
   assert.doesNotMatch(vpn, /data:image\/svg\+xml/);
   assert.doesNotMatch(vpn, /share_url.*tbot-ui-vpn-qr/);
   assert.match(qrHtml, /tbot-ui-vpn-qr-session\.js/);
-  assert.match(qrHtml, /tbot-ui-vpn-qr\.js\?v=20261229-en1/);
+  assert.match(qrHtml, /tbot-ui-vpn-qr\.js\?v=20261229-en4/);
   assert.match(qrHtml, /Account QR/);
   assert.match(qrHtml, /img-src 'self' data: blob:/);
   assert.match(qrSession, /\/api\/ui\/session/);
@@ -97,7 +101,8 @@ test("VPN table opens a login-protected monthly traffic query page", () => {
   assert.match(trafficHtml, /<label>Year/);
   assert.match(trafficHtml, /<label>Month/);
   assert.match(trafficHtml, /Traffic query/);
-  assert.match(trafficHtml, /tbot-ui-vpn-traffic\.js\?v=20261229-en3/);
+  assert.match(trafficHtml, /tbot-ui-vpn-traffic\.js\?v=20261229-en4/);
+  assert.match(vpn, /Account " \+ generated\[1\]/);
   assert.match(trafficHtml, /tbot-ui-modules\.css\?v=20261229-en3/);
   assert.match(trafficJs, /\/api\/ui\/owner\/vpn\/traffic/);
   assert.match(trafficJs, /credentials: "include"/);
@@ -114,9 +119,9 @@ test("VPN table opens a login-protected monthly traffic query page", () => {
 });
 
 test("VPN pages keep stored remarks and only display the generated default in English", () => {
-  assert.match(vpn, /账号 /);
-  assert.match(qrJs, /账号 /);
-  assert.match(trafficJs, /账号 /);
+  assert.match(vpn, /账号/);
+  assert.match(qrJs, /账号/);
+  assert.match(trafficJs, /账号/);
   assert.match(vpn, /displayRemark/);
   assert.match(qrJs, /displayRemark/);
   assert.match(trafficJs, /displayRemark/);

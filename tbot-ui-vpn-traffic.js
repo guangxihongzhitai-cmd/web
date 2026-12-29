@@ -12,7 +12,9 @@
   function displayRemark(remark, id) {
     var text = String(remark || "").trim();
     var key = String(id || "").trim();
-    if (!text || text === ("账号 " + key) || text === ("账号" + key)) return key ? ("Account " + key) : text;
+    var generated = text.match(/^账号\s*(\d+)$/);
+    if (!text) return key ? ("Account " + key) : text;
+    if (generated) return "Account " + generated[1];
     return text;
   }
   function setText(id, text, isError) {

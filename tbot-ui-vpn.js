@@ -23,7 +23,9 @@
   function displayRemark(remark, id) {
     var text = String(remark || "").trim();
     var key = String(id || "").trim();
-    if (!text || text === ("账号 " + key) || text === ("账号" + key)) return key ? ("Account " + key) : text;
+    var generated = text.match(/^账号\s*(\d+)$/);
+    if (!text) return key ? ("Account " + key) : text;
+    if (generated) return "Account " + generated[1];
     return text;
   }
   function post(path, body) {
@@ -298,6 +300,8 @@
       setText("vpn-connections", "0");
       setText("vpn-version", "");
       setText("vpn-bind", "127.0.0.1:19090");
+      setText("vpn-transfer-remaining", "Unavailable");
+      setText("vpn-transfer-note", "Monthly transfer, updated daily");
       return;
     }
     setText("vpn-xray-state", yn(row.xray_active, "Active", "Down"));
@@ -306,6 +310,16 @@
     setText("vpn-connections", String(row.connections || 0));
     setText("vpn-version", row.xray_version || "");
     setText("vpn-bind", row.bind || "127.0.0.1:19090");
+    var transfer = row.transfer && typeof row.transfer === "object" ? row.transfer : null;
+    if (!transfer || transfer.ok !== true || transfer.remaining_gb == null) {
+      setText("vpn-transfer-remaining", "Unavailable");
+      setText("vpn-transfer-note", "Monthly transfer, updated daily");
+      return;
+    }
+    var remaining = Number(transfer.remaining_gb);
+    var label = remaining >= 1000 ? ((remaining / 1000).toFixed(2) + " TB") : (remaining.toFixed(1) + " GB");
+    setText("vpn-transfer-remaining", label);
+    setText("vpn-transfer-note", transfer.stale ? "Last daily reading" : "Monthly transfer, updated daily");
   }
   function renderAll(data) {
     renderPanel(data && data.panel);
