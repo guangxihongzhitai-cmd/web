@@ -4,7 +4,7 @@
   var LIST_PATH = "/api/ui/owner/vpn";
   var REMARK_PATH = "/api/ui/owner/vpn/remark";
   var EXPIRE_PATH = "/api/ui/owner/vpn/expire";
-  var REVOKE_PATH = "/api/ui/owner/vpn/revoke";
+  var DELETE_PATH = "/api/ui/owner/vpn/delete";
   var ADD_PATH = "/api/ui/owner/vpn/add";
   var timer = 0;
   var busy = "";
@@ -19,6 +19,12 @@
     var raw = String(at || "");
     if (raw.length < 16) return raw;
     return raw.slice(0, 10) + " " + raw.slice(11, 16);
+  }
+  function displayRemark(remark, id) {
+    var text = String(remark || "").trim();
+    var key = String(id || "").trim();
+    if (!text || text === ("账号 " + key) || text === ("账号" + key)) return key ? ("Account " + key) : text;
+    return text;
   }
   function post(path, body) {
     return fetch(API + path, {
@@ -52,7 +58,7 @@
     return value ? yes : no;
   }
   function trafficText(account) {
-    if (!account || account.month_ready !== true || account.month_bytes == null) return "统计未启用";
+    if (!account || account.month_ready !== true || account.month_bytes == null) return "Stats off";
     var bytes = Number(account.month_bytes || 0);
     if (bytes < 1024) return bytes + " B";
     if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
@@ -60,10 +66,10 @@
     return (bytes / (1024 * 1024 * 1024)).toFixed(2) + " GB";
   }
   function statusText(account) {
-    if (account && account.expired) return "已到期";
-    if (account && account.connected) return "已连接";
-    if (account && account.reload_required) return "待重载";
-    return "未连接";
+    if (account && account.expired) return "Expired";
+    if (account && account.connected) return "Connected";
+    if (account && account.reload_required) return "Reload needed";
+    return "Not connected";
   }
   function option(value, label, selected) {
     var node = document.createElement("option");
@@ -77,16 +83,16 @@
     var wrap = document.createElement("div");
     wrap.className = "vpn-expiry";
     var mode = document.createElement("select");
-    mode.setAttribute("aria-label", "到期");
+    mode.setAttribute("aria-label", "Expiry");
     var permanent = !account.expires_on;
-    mode.appendChild(option("permanent", "永久", permanent));
-    mode.appendChild(option("date", "日期", !permanent));
+    mode.appendChild(option("permanent", "Never", permanent));
+    mode.appendChild(option("date", "Date", !permanent));
     var year = document.createElement("select");
     var month = document.createElement("select");
     var day = document.createElement("select");
-    year.setAttribute("aria-label", "年");
-    month.setAttribute("aria-label", "月");
-    day.setAttribute("aria-label", "日");
+    year.setAttribute("aria-label", "Year");
+    month.setAttribute("aria-label", "Month");
+    day.setAttribute("aria-label", "Day");
     var current = String(account.expires_on || "");
     var now = new Date();
     var selectedYear = current ? Number(current.slice(0, 4)) : now.getFullYear();
@@ -103,22 +109,22 @@
     }
     function save() {
       if (busy) return;
-      var expires = mode.value === "permanent" ? "永久" : (
+      var expires = mode.value === "permanent" ? "never" : (
         year.value + "-" + String(month.value).padStart(2, "0") + "-" + String(day.value).padStart(2, "0")
       );
       busy = account.id;
       post(EXPIRE_PATH, { id: account.id, expires_on: expires }).then(function (data) {
         busy = "";
         if (!data || data.ok === false) {
-          setStatus((data && data.error) || "到期日未保存。", true);
+          setStatus((data && data.error) || "Expiry was not saved.", true);
           return;
         }
         renderAll(data);
-        setStatus("到期日已保存。");
+        setStatus("Expiry saved.");
       }).catch(function (err) {
         busy = "";
         if (String(err && err.message) === "unauthorized") return;
-        setStatus("到期日未保存。", true);
+        setStatus("Expiry was not saved.", true);
       });
     }
     mode.addEventListener("change", function () { syncDisabled(); save(); });
@@ -136,11 +142,13 @@
   function remarkCell(account) {
     var td = document.createElement("td");
     var input = document.createElement("input");
+    var stored = account.remark || "";
+    var shown = displayRemark(stored, account.id);
     input.type = "text";
     input.maxLength = 40;
     input.className = "vpn-remark";
-    input.value = account.remark || "";
-    input.setAttribute("aria-label", "备注名");
+    input.value = shown;
+    input.setAttribute("aria-label", "Remark");
     input.addEventListener("keydown", function (event) {
       if (event.key === "Enter") {
         event.preventDefault();
@@ -149,19 +157,21 @@
     });
     input.addEventListener("blur", function () {
       if (busy === account.id) return;
+      var next = input.value || "";
+      if (next === shown && next !== stored) return;
       busy = account.id;
-      post(REMARK_PATH, { id: account.id, remark: input.value || "" }).then(function (data) {
+      post(REMARK_PATH, { id: account.id, remark: next }).then(function (data) {
         busy = "";
         if (!data || data.ok === false) {
-          setStatus((data && data.error) || "备注名未保存。", true);
+          setStatus((data && data.error) || "Remark was not saved.", true);
           return;
         }
         renderAll(data);
-        setStatus("备注名已保存。");
+        setStatus("Remark saved.");
       }).catch(function (err) {
         busy = "";
         if (String(err && err.message) === "unauthorized") return;
-        setStatus("备注名未保存。", true);
+        setStatus("Remark was not saved.", true);
       });
     });
     td.appendChild(input);
@@ -171,23 +181,23 @@
     var td = document.createElement("td");
     td.className = "vpn-share";
     if (!account.share_url) {
-      td.textContent = account.expired ? "已到期" : "分享参数未就绪";
+      td.textContent = account.expired ? "Expired" : "Share link not ready";
       return td;
     }
     var qrLink = document.createElement("a");
     qrLink.href = "./tbot-ui-vpn-qr.html?account=" + encodeURIComponent(String(account.id || ""));
     qrLink.target = "_blank";
     qrLink.rel = "noopener";
-    qrLink.textContent = "查看二维码";
+    qrLink.textContent = "View QR";
     td.appendChild(qrLink);
     var link = document.createElement("a");
     link.href = "#";
-    link.textContent = "复制/导入 URL";
+    link.textContent = "Copy / import URL";
     link.addEventListener("click", function (event) {
       event.preventDefault();
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(account.share_url).then(function () {
-          setStatus("URL 已复制。");
+          setStatus("URL copied.");
         }).catch(function () {
           setStatus(account.share_url);
         });
@@ -198,27 +208,27 @@
     td.appendChild(link);
     return td;
   }
-  function revokeCell(account) {
+  function deleteCell(account) {
     var td = document.createElement("td");
     var button = document.createElement("button");
     button.type = "button";
     button.className = "module-action";
-    button.textContent = "注销";
+    button.textContent = "Delete";
     button.addEventListener("click", function () {
       if (busy) return;
       busy = account.id;
-      post(REVOKE_PATH, { id: account.id }).then(function (data) {
+      post(DELETE_PATH, { id: account.id }).then(function (data) {
         busy = "";
         if (!data || data.ok === false) {
-          setStatus((data && data.error) || "注销未完成。", true);
+          setStatus((data && data.error) || "Delete did not finish.", true);
           return;
         }
         renderAll(data);
-        setStatus("已签发新的二维码和 URL。若 API 已启用，旧凭证已从节点移除。");
+        setStatus("Device deleted.");
       }).catch(function (err) {
         busy = "";
         if (String(err && err.message) === "unauthorized") return;
-        setStatus("注销未完成。", true);
+        setStatus("Delete did not finish.", true);
       });
     });
     td.appendChild(button);
@@ -234,7 +244,7 @@
       var td = document.createElement("td");
       td.colSpan = 8;
       td.className = "vpn-empty";
-      td.textContent = "账号列表尚未就绪。";
+      td.textContent = "Account list is not ready.";
       empty.appendChild(td);
       body.appendChild(empty);
       return;
@@ -246,28 +256,28 @@
       var ip = document.createElement("td");
       ip.textContent = (account && (account.ip || account.last_seen)) ? (account.ip || stamp(account.last_seen)) : "";
       var expiry = expiryCell(account || {});
-      var revoke = revokeCell(account || {});
+      var revoke = deleteCell(account || {});
       var traffic = document.createElement("td");
       traffic.textContent = trafficText(account || {});
       var query = document.createElement("td");
       var queryButton = document.createElement("button");
       queryButton.type = "button";
       queryButton.className = "module-action";
-      queryButton.textContent = "查询";
+      queryButton.textContent = "Query";
       queryButton.addEventListener("click", function () {
         window.open("./tbot-ui-vpn-traffic.html?account=" + encodeURIComponent(String((account && account.id) || "")), "_blank", "noopener");
       });
       query.appendChild(queryButton);
       var status = document.createElement("td");
       status.textContent = statusText(account || {});
-      remark.dataset.label = "备注名";
-      share.dataset.label = "二维码/URL";
+      remark.dataset.label = "Remark";
+      share.dataset.label = "QR / URL";
       ip.dataset.label = "IP";
-      expiry.dataset.label = "到期";
-      revoke.dataset.label = "注销";
-      traffic.dataset.label = "月流量";
-      query.dataset.label = "流量查询";
-      status.dataset.label = "连接状态";
+      expiry.dataset.label = "Expiry";
+      revoke.dataset.label = "Delete device";
+      traffic.dataset.label = "Monthly traffic";
+      query.dataset.label = "Traffic query";
+      status.dataset.label = "Status";
       tr.appendChild(remark);
       tr.appendChild(share);
       tr.appendChild(ip);
@@ -336,15 +346,15 @@
       post(ADD_PATH, {}).then(function (data) {
         busy = "";
         if (!data || data.ok === false) {
-          setStatus((data && data.error) || "添加设备未完成。", true);
+          setStatus((data && data.error) || "Add device did not finish.", true);
           return;
         }
         renderAll(data);
-        setStatus("已添加新设备。");
+        setStatus("New device added.");
       }).catch(function (err) {
         busy = "";
         if (String(err && err.message) === "unauthorized") return;
-        setStatus("添加设备未完成。", true);
+        setStatus("Add device did not finish.", true);
       });
     });
     window.addEventListener("hashchange", function () {

@@ -13,45 +13,60 @@ const css = fs.readFileSync(path.join(__dirname, "../tbot-ui-modules.css"), "utf
 const trafficHtml = fs.readFileSync(path.join(__dirname, "../tbot-ui-vpn-traffic.html"), "utf8");
 const trafficJs = fs.readFileSync(path.join(__dirname, "../tbot-ui-vpn-traffic.js"), "utf8");
 
+const chineseUi = /[\u4e00-\u9fff]/;
+
 test("VPN page lists Xray accounts and does not restore the Tailscale table", () => {
   assert.match(html, /data-module="vpn"/);
-  assert.match(html, /备注名/);
-  assert.match(html, /二维码\/URL/);
-  assert.match(html, /月流量/);
-  assert.match(html, /流量查询/);
-  assert.match(html, /连接状态/);
-  assert.match(html, /<th>月流量<\/th><th>流量查询<\/th><th>连接状态<\/th>/);
+  assert.match(html, />Remark /);
+  assert.match(html, /QR \/ URL/);
+  assert.match(html, /Monthly traffic/);
+  assert.match(html, /Traffic query/);
+  assert.match(html, />Status</);
+  assert.match(html, /<th>Monthly traffic<\/th><th>Traffic query<\/th><th>Status<\/th>/);
   assert.match(html, /id="vpn-account-rows"/);
-  assert.doesNotMatch(html, /Remark name/);
   assert.doesNotMatch(html, /Tailscale network/);
-  assert.match(html, /tbot-ui-vpn\.js\?v=20261229-hist1/);
+  assert.match(html, /tbot-ui-vpn\.js\?v=20261229-en1/);
+  assert.match(html, /tbot-ui-modules\.css\?v=20261229-en1/);
   assert.match(html, /id="vpn-add"/);
-  assert.match(html, /添加设备/);
+  assert.match(html, /Add device/);
   assert.match(nav, /"vpn":\["VPN"/);
+  const vpnPanel = html.slice(html.indexOf('data-panel="vpn"'), html.indexOf('data-panel="keypool"'));
+  assert.doesNotMatch(vpnPanel, chineseUi);
 });
 
-test("VPN page can edit remarks, expiry, and revoke through the owner routes", () => {
+test("VPN page can edit remarks, expiry, and delete a device through the owner routes", () => {
+  assert.match(html, /Delete device/);
+  assert.doesNotMatch(html, />Revoke</);
   assert.match(vpn, /\/api\/ui\/owner\/vpn"/);
   assert.match(vpn, /\/api\/ui\/owner\/vpn\/remark"/);
   assert.match(vpn, /\/api\/ui\/owner\/vpn\/expire"/);
-  assert.match(vpn, /\/api\/ui\/owner\/vpn\/revoke"/);
+  assert.match(vpn, /\/api\/ui\/owner\/vpn\/delete"/);
+  assert.doesNotMatch(vpn, /\/api\/ui\/owner\/vpn\/revoke"/);
   assert.match(vpn, /\/api\/ui\/owner\/vpn\/add"/);
   assert.match(vpn, /vpn-add/);
-  assert.match(vpn, /永久/);
-  assert.match(vpn, /注销/);
+  assert.match(vpn, /Never/);
+  assert.match(vpn, /textContent = "Delete"/);
+  assert.doesNotMatch(vpn, /Revoke/);
+  assert.match(vpn, /Device deleted/);
   assert.match(vpn, /data\.accounts/);
+  assert.match(vpn, /expires_on: expires/);
+  assert.match(vpn, /"never"/);
+  assert.match(vpn, /Account " \+ key/);
+  assert.match(vpn, /next === shown && next !== stored/);
+  assert.doesNotMatch(vpn.replace(/账号/g, ""), chineseUi);
 });
 
 test("VPN table opens a login-protected normal-size QR window instead of a thumbnail", () => {
-  assert.match(vpn, /查看二维码/);
+  assert.match(vpn, /View QR/);
   assert.match(vpn, /tbot-ui-vpn-qr\.html\?account=/);
   assert.match(vpn, /target = "_blank"/);
-  assert.match(vpn, /复制\/导入 URL/);
+  assert.match(vpn, /Copy \/ import URL/);
   assert.doesNotMatch(vpn, /image\.width = 72/);
   assert.doesNotMatch(vpn, /data:image\/svg\+xml/);
   assert.doesNotMatch(vpn, /share_url.*tbot-ui-vpn-qr/);
   assert.match(qrHtml, /tbot-ui-vpn-qr-session\.js/);
-  assert.match(qrHtml, /tbot-ui-vpn-qr\.js/);
+  assert.match(qrHtml, /tbot-ui-vpn-qr\.js\?v=20261229-en1/);
+  assert.match(qrHtml, /Account QR/);
   assert.match(qrHtml, /img-src 'self' data: blob:/);
   assert.match(qrSession, /\/api\/ui\/session/);
   assert.match(qrSession, /tbot-login\.html/);
@@ -61,22 +76,41 @@ test("VPN table opens a login-protected normal-size QR window instead of a thumb
   assert.match(qrJs, /\[1-4\]\[0-9\]\|50/);
   assert.doesNotMatch(qrJs, /share_url/);
   assert.match(qrJs, /data:image\/svg\+xml/);
+  assert.match(qrJs, /Scan this QR code with Shadowrocket/);
   assert.match(css, /\.vpn-qr-image\{[^}]*width:min\(360px,86vw\)/);
   assert.match(css, /aspect-ratio:1\/1/);
+  assert.doesNotMatch(qrHtml, chineseUi);
 });
 
 test("VPN table opens a login-protected monthly traffic query page", () => {
-  assert.match(vpn, /流量查询/);
-  assert.match(vpn, /textContent = "查询"/);
+  assert.match(vpn, /Traffic query/);
+  assert.match(vpn, /textContent = "Query"/);
   assert.match(vpn, /tbot-ui-vpn-traffic\.html\?account=/);
   assert.match(vpn, /window\.open/);
   assert.doesNotMatch(vpn, /share_url.*tbot-ui-vpn-traffic/);
   assert.match(trafficHtml, /tbot-ui-vpn-qr-session\.js/);
   assert.match(trafficHtml, /type="month"/);
-  assert.match(trafficHtml, /流量查询/);
+  assert.match(trafficHtml, /Traffic query/);
+  assert.match(trafficHtml, /tbot-ui-vpn-traffic\.js\?v=20261229-en1/);
   assert.match(trafficJs, /\/api\/ui\/owner\/vpn\/traffic/);
   assert.match(trafficJs, /credentials: "include"/);
-  assert.match(trafficJs, /无记录/);
+  assert.match(trafficJs, /No record/);
   assert.doesNotMatch(trafficJs, /share_url/);
   assert.match(css, /vpn-traffic-month/);
+  assert.doesNotMatch(trafficHtml, chineseUi);
+});
+
+test("VPN pages keep stored remarks and only display the generated default in English", () => {
+  assert.match(vpn, /账号 /);
+  assert.match(qrJs, /账号 /);
+  assert.match(trafficJs, /账号 /);
+  assert.match(vpn, /displayRemark/);
+  assert.match(qrJs, /displayRemark/);
+  assert.match(trafficJs, /displayRemark/);
+  const vpnUi = vpn.replace(/账号/g, "");
+  const qrUi = qrJs.replace(/账号/g, "");
+  const trafficUi = trafficJs.replace(/账号/g, "");
+  assert.doesNotMatch(vpnUi, chineseUi);
+  assert.doesNotMatch(qrUi, chineseUi);
+  assert.doesNotMatch(trafficUi, chineseUi);
 });
