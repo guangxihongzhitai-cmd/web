@@ -9,6 +9,12 @@
     var value = String(params.get("account") || "").trim();
     return /^(?:[1-9]|[1-4][0-9]|50)$/.test(value) ? value : "";
   }
+  function displayRemark(remark, id) {
+    var text = String(remark || "").trim();
+    var key = String(id || "").trim();
+    if (!text || text === ("账号 " + key) || text === ("账号" + key)) return key ? ("Account " + key) : text;
+    return text;
+  }
   function setText(id, text, isError) {
     var node = el(id);
     if (!node) return;
@@ -27,14 +33,14 @@
     var monthNode = el("vpn-traffic-month");
     var month = monthNode ? String(monthNode.value || "") : "";
     if (!id) {
-      setText("vpn-traffic-status", "账号编号无效。", true);
+      setText("vpn-traffic-status", "Invalid account number.", true);
       return;
     }
     if (!/^\d{4}-\d{2}$/.test(month)) {
-      setText("vpn-traffic-status", "请选择月份。", true);
+      setText("vpn-traffic-status", "Choose a month.", true);
       return;
     }
-    setText("vpn-traffic-status", "正在查询…");
+    setText("vpn-traffic-status", "Querying…");
     setText("vpn-traffic-result", "");
     fetch(API + TRAFFIC_PATH, {
       method: "POST",
@@ -49,21 +55,21 @@
           return;
         }
         if (!data || data.ok === false) {
-          setText("vpn-traffic-status", (data && data.error) || "流量暂时无法查询。", true);
+          setText("vpn-traffic-status", (data && data.error) || "Traffic cannot be queried right now.", true);
           return;
         }
         var title = el("vpn-traffic-title");
-        if (title) title.textContent = (data.remark || ("账号 " + id)) + " 流量查询";
+        if (title) title.textContent = displayRemark(data.remark, id) + " traffic query";
         if (data.recorded !== true || data.bytes == null) {
-          setText("vpn-traffic-status", month + " 无记录。");
-          setText("vpn-traffic-result", "该月没有保存的流量记录。");
+          setText("vpn-traffic-status", month + " No record.");
+          setText("vpn-traffic-result", "No traffic record is stored for that month.");
           return;
         }
-        setText("vpn-traffic-status", month + (data.current ? " 本月" : ""));
+        setText("vpn-traffic-status", month + (data.current ? " This month" : ""));
         setText("vpn-traffic-result", trafficText(data.bytes));
       });
     }).catch(function () {
-      setText("vpn-traffic-status", "流量暂时无法查询。", true);
+      setText("vpn-traffic-status", "Traffic cannot be queried right now.", true);
     });
   }
   function mount() {
@@ -74,7 +80,7 @@
       monthNode.value = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0");
     }
     if (button) button.addEventListener("click", query);
-    if (!accountId()) setText("vpn-traffic-status", "账号编号无效。", true);
+    if (!accountId()) setText("vpn-traffic-status", "Invalid account number.", true);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount);
   else mount();

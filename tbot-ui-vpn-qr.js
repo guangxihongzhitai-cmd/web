@@ -9,6 +9,12 @@
     var value = String(params.get("account") || "").trim();
     return /^(?:[1-9]|[1-4][0-9]|50)$/.test(value) ? value : "";
   }
+  function displayRemark(remark, id) {
+    var text = String(remark || "").trim();
+    var key = String(id || "").trim();
+    if (!text || text === ("账号 " + key) || text === ("账号" + key)) return key ? ("Account " + key) : text;
+    return text;
+  }
   function setStatus(text, isError) {
     var node = el("vpn-qr-status");
     if (!node) return;
@@ -18,9 +24,9 @@
   function showQr(account) {
     var image = el("vpn-qr-image");
     var title = el("vpn-qr-title");
-    if (title) title.textContent = (account.remark || ("账号 " + account.id)) + " 二维码";
+    if (title) title.textContent = displayRemark(account.remark, account.id) + " QR";
     if (!account.qr_svg) {
-      setStatus(account.expired ? "该账号已到期。" : "二维码尚未就绪。", true);
+      setStatus(account.expired ? "This account has expired." : "QR is not ready yet.", true);
       if (image) image.hidden = true;
       return;
     }
@@ -28,12 +34,12 @@
       image.hidden = false;
       image.src = "data:image/svg+xml;utf8," + encodeURIComponent(account.qr_svg);
     }
-    setStatus("请用 Shadowrocket 扫描此二维码。");
+    setStatus("Scan this QR code with Shadowrocket.");
   }
   function load() {
     var id = accountId();
     if (!id) {
-      setStatus("账号编号无效。", true);
+      setStatus("Invalid account number.", true);
       return;
     }
     fetch(API + LIST_PATH, {
@@ -49,19 +55,19 @@
           return;
         }
         if (!data || data.ok === false) {
-          setStatus((data && data.error) || "二维码暂时无法读取。", true);
+          setStatus((data && data.error) || "QR cannot be read right now.", true);
           return;
         }
         var rows = Array.isArray(data.accounts) ? data.accounts : [];
         var account = rows.filter(function (row) { return row && String(row.id) === id; })[0];
         if (!account) {
-          setStatus("找不到该账号。", true);
+          setStatus("Account not found.", true);
           return;
         }
         showQr(account);
       });
     }).catch(function () {
-      setStatus("二维码暂时无法读取。", true);
+      setStatus("QR cannot be read right now.", true);
     });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", load);
