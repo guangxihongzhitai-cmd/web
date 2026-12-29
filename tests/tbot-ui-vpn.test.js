@@ -22,11 +22,13 @@ test("VPN page lists Xray accounts and does not restore the Tailscale table", ()
   assert.match(html, /Monthly traffic/);
   assert.match(html, /Traffic query/);
   assert.match(html, />Status</);
-  assert.match(html, /<th>Monthly traffic<\/th><th>Traffic query<\/th><th>Status<\/th>/);
+  assert.match(html, /<th>Monthly traffic<\/th><th>Traffic query<\/th><th>Status<\/th><th>Delete device<\/th>/);
+  assert.doesNotMatch(html, /<th>Delete device<\/th><th>Monthly traffic<\/th>/);
   assert.match(html, /id="vpn-account-rows"/);
+  assert.match(html, /colspan="8"/);
   assert.doesNotMatch(html, /Tailscale network/);
-  assert.match(html, /tbot-ui-vpn\.js\?v=20261229-en5/);
-  assert.match(html, /tbot-ui-modules\.css\?v=20261229-en5/);
+  assert.match(html, /tbot-ui-vpn\.js\?v=20261229-en6/);
+  assert.match(html, /tbot-ui-modules\.css\?v=20261229-en6/);
   assert.match(html, /Lightsail remaining/);
   assert.match(html, /vpn-transfer-remaining/);
   assert.match(vpn, /vpn-transfer-remaining/);
@@ -50,6 +52,16 @@ test("VPN page can edit remarks, expiry, and delete a device through the owner r
   assert.match(vpn, /vpn-add/);
   assert.match(vpn, /Never/);
   assert.match(vpn, /textContent = "Delete"/);
+  assert.match(vpn, /placeholder = "delete"/);
+  assert.match(vpn, /autocomplete", "off"/);
+  assert.match(vpn, /spellcheck", "false"/);
+  assert.match(vpn, /trim\(\)\.toLowerCase\(\) === "delete"/);
+  assert.match(vpn, /button\.disabled = Boolean\(busy\) \|\| !confirmDeleteReady\(input\.value\)/);
+  assert.match(vpn, /if \(!confirmDeleteReady\(input\.value\)\) return;/);
+  assert.match(vpn, /tr\.appendChild\(status\);\s*tr\.appendChild\(revoke\);/);
+  assert.match(vpn, /td\.colSpan = 8/);
+  assert.match(css, /\.vpn-delete-confirm\{[^}]*width:78px/);
+  assert.match(css, /\.vpn-account-table th:last-child,\.vpn-account-table td:last-child\{position:sticky/);
   assert.doesNotMatch(vpn, /Revoke/);
   assert.match(vpn, /Device deleted/);
   assert.match(vpn, /data\.accounts/);
@@ -131,4 +143,177 @@ test("VPN pages keep stored remarks and only display the generated default in En
   assert.doesNotMatch(vpnUi, chineseUi);
   assert.doesNotMatch(qrUi, chineseUi);
   assert.doesNotMatch(trafficUi, chineseUi);
+});
+
+test("Delete stays locked until the row types delete, and a re-render does not copy that text to another row", async () => {
+  const ids = {};
+  function walk(node, visit) {
+    visit(node);
+    (node.children || []).forEach((child) => walk(child, visit));
+  }
+  function matches(node, selector) {
+    if (selector === "tr[data-account-id]") return node.tagName === "TR" && Boolean(node.getAttribute("data-account-id"));
+    if (selector === ".vpn-delete-confirm") return String(node.className || "").split(/\s+/).includes("vpn-delete-confirm");
+    if (selector === ".module-panel.active") return String(node.className || "").split(/\s+/).includes("module-panel") && String(node.className || "").split(/\s+/).includes("active");
+    return false;
+  }
+  function makeEl(tag) {
+    const node = {
+      tagName: String(tag || "div").toUpperCase(),
+      children: [],
+      attrs: {},
+      listeners: {},
+      className: "",
+      value: "",
+      disabled: false,
+      type: "",
+      placeholder: "",
+      colSpan: 1,
+      dataset: {},
+      classList: {
+        toggle(name, on) {
+          const parts = new Set(String(node.className || "").split(/\s+/).filter(Boolean));
+          if (on) parts.add(name); else parts.delete(name);
+          node.className = Array.from(parts).join(" ");
+        },
+      },
+      setAttribute(key, value) { node.attrs[key] = String(value); },
+      getAttribute(key) { return Object.prototype.hasOwnProperty.call(node.attrs, key) ? node.attrs[key] : null; },
+      appendChild(child) { node.children.push(child); child.parentNode = node; return child; },
+      addEventListener(type, fn) {
+        node.listeners[type] = node.listeners[type] || [];
+        node.listeners[type].push(fn);
+      },
+      querySelector(selector) { return node.querySelectorAll(selector)[0] || null; },
+      querySelectorAll(selector) {
+        const found = [];
+        walk(node, (item) => { if (item !== node && matches(item, selector)) found.push(item); });
+        return found;
+      },
+    };
+    Object.defineProperty(node, "textContent", {
+      get() { return node._text || ""; },
+      set(value) {
+        node._text = String(value);
+        if (value === "") node.children.length = 0;
+      },
+    });
+    return node;
+  }
+  function register(id, extra) {
+    const node = Object.assign(makeEl("div"), extra || {});
+    ids[id] = node;
+    return node;
+  }
+  [
+    "vpn-status", "vpn-xray-state", "vpn-listen-state", "vpn-protocol", "vpn-connections",
+    "vpn-version", "vpn-bind", "vpn-transfer-remaining", "vpn-transfer-note",
+    "vpn-refresh", "vpn-add",
+  ].forEach((id) => register(id));
+  const rows = register("vpn-account-rows");
+  const panel = makeEl("section");
+  panel.className = "module-panel active";
+  panel.setAttribute("data-panel", "vpn");
+
+  const accounts = [
+    { id: "1", remark: "账号 1", ip: "10.0.0.1", connected: true, month_ready: true, month_bytes: 2048 },
+    { id: "2", remark: "账号 2", ip: "10.0.0.2", connected: false, month_ready: true, month_bytes: 1024 },
+  ];
+  const calls = [];
+  const prev = {
+    document: global.document,
+    location: global.location,
+    window: global.window,
+    fetch: global.fetch,
+    addEventListener: global.addEventListener,
+    setInterval: global.setInterval,
+    clearInterval: global.clearInterval,
+  };
+  global.document = {
+    readyState: "complete",
+    getElementById(id) { return ids[id] || null; },
+    querySelector(selector) { return selector === ".module-panel.active" ? panel : null; },
+    createElement(tag) { return makeEl(tag); },
+    addEventListener() {},
+  };
+  global.location = { hash: "#vpn", replace() { throw new Error("unexpected redirect"); } };
+  global.window = global;
+  global.addEventListener = () => {};
+  global.setInterval = () => 1;
+  global.clearInterval = () => {};
+  global.fetch = async (url, options) => {
+    const pathName = String(url).replace("https://api.hongzhtaichina.com", "");
+    const body = options && options.body ? JSON.parse(options.body) : {};
+    calls.push({ path: pathName, body });
+    if (pathName === "/api/ui/owner/vpn/delete") {
+      const remaining = accounts.filter((account) => account.id !== body.id);
+      accounts.splice(0, accounts.length, ...remaining);
+    }
+    return {
+      status: 200,
+      json: async () => ({
+        ok: true,
+        generated_at: "2026-12-29T10:00:00Z",
+        panel: { xray_active: true, listen_443: true, protocol: "vless", security: "reality", network: "tcp", connections: 1, transfer: { ok: true, remaining_gb: 1200 } },
+        accounts: accounts.slice(),
+      }),
+    };
+  };
+
+  function rowById(id) {
+    return rows.children.find((tr) => tr.getAttribute("data-account-id") === id);
+  }
+  function deleteControls(id) {
+    const tr = rowById(id);
+    const labels = tr.children.map((td) => td.dataset.label);
+    const cell = tr.children[tr.children.length - 1];
+    const wrap = cell.children[0];
+    return { labels, input: wrap.children[0], button: wrap.children[1] };
+  }
+  async function fire(node, type) {
+    const list = node.listeners[type] || [];
+    for (const fn of list) fn({ preventDefault() {}, target: node });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+
+  try {
+    require("node:vm").runInThisContext(vpn, { filename: "tbot-ui-vpn.js" });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.equal(rows.children.length, 2);
+    const first = deleteControls("1");
+    assert.deepEqual(first.labels, ["Remark", "QR / URL", "IP", "Expiry", "Monthly traffic", "Traffic query", "Status", "Delete device"]);
+    assert.equal(first.input.placeholder, "delete");
+    assert.equal(first.input.getAttribute("autocomplete"), "off");
+    assert.equal(first.input.getAttribute("spellcheck"), "false");
+    assert.equal(first.button.disabled, true);
+    await fire(first.button, "click");
+    assert.equal(calls.filter((call) => call.path === "/api/ui/owner/vpn/delete").length, 0);
+
+    first.input.value = "Delete ";
+    await fire(first.input, "input");
+    assert.equal(first.button.disabled, false);
+    first.button.disabled = true;
+    await fire(first.button, "click");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.equal(calls.filter((call) => call.path === "/api/ui/owner/vpn/delete").length, 1);
+    assert.equal(calls.find((call) => call.path === "/api/ui/owner/vpn/delete").body.id, "1");
+    assert.equal(rows.children.length, 1);
+    const remaining = deleteControls("2");
+    assert.equal(remaining.input.value, "");
+    assert.equal(remaining.button.disabled, true);
+    remaining.input.value = "nope";
+    await fire(remaining.input, "input");
+    assert.equal(remaining.button.disabled, true);
+    remaining.button.disabled = false;
+    await fire(remaining.button, "click");
+    assert.equal(calls.filter((call) => call.path === "/api/ui/owner/vpn/delete").length, 1);
+  } finally {
+    if (prev.document === undefined) delete global.document; else global.document = prev.document;
+    if (prev.location === undefined) delete global.location; else global.location = prev.location;
+    if (prev.window === undefined) delete global.window; else global.window = prev.window;
+    if (prev.fetch === undefined) delete global.fetch; else global.fetch = prev.fetch;
+    if (prev.addEventListener === undefined) delete global.addEventListener; else global.addEventListener = prev.addEventListener;
+    if (prev.setInterval === undefined) delete global.setInterval; else global.setInterval = prev.setInterval;
+    if (prev.clearInterval === undefined) delete global.clearInterval; else global.clearInterval = prev.clearInterval;
+  }
 });
