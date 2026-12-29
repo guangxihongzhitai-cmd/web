@@ -300,7 +300,8 @@ test("composer posts a draft, approve publishes once, and a 404 hides both", asy
   const textarea = register("crm-compose-text");
   const send = register("crm-compose-send");
   const status = register("crm-compose-status");
-  const prev = {document: global.document, location: global.location, addEventListener: global.addEventListener, localStorage: global.localStorage, fixture: global.__TBOT_CRM_FIXTURE__, confirm: global.confirm, fetch: global.fetch};
+  const prev = {document: global.document, location: global.location, addEventListener: global.addEventListener, localStorage: global.localStorage, fixture: global.__TBOT_CRM_FIXTURE__, confirm: global.confirm, fetch: global.fetch, media: global.tbotChatMedia};
+  global.tbotChatMedia = {render() {}};
   const posted = [];
   const confirms = [];
   let release = null;
@@ -467,6 +468,7 @@ test("composer posts a draft, approve publishes once, and a 404 hides both", asy
     if (prev.fixture === undefined) delete global.__TBOT_CRM_FIXTURE__; else global.__TBOT_CRM_FIXTURE__ = prev.fixture;
     if (prev.confirm === undefined) delete global.confirm; else global.confirm = prev.confirm;
     if (prev.fetch === undefined) delete global.fetch; else global.fetch = prev.fetch;
+    if (prev.media === undefined) delete global.tbotChatMedia; else global.tbotChatMedia = prev.media;
   }
 });
 
@@ -504,7 +506,7 @@ test("Sync now: a failed status read releases the button and keeps polling", () 
 test("html: Refresh unchanged, Sync now sits right after it, cache-bust bumped", () => {
   const html = fs.readFileSync(path.join(__dirname, "..", "tbot-ui.html"), "utf8");
   assert.ok(html.includes('data-action="crm-refresh">Refresh</button><button class="module-action" type="button" id="crm-sync-now" data-action="crm-sync">Sync now</button>'));
-  assert.ok(html.includes("tbot-ui-live-crm.js?v=20261224-mask1"));
+  assert.ok(html.includes("tbot-ui-live-crm.js?v=20261229-light1"));
 });
 
 test("year ranges and price ranges are not masked as phone numbers, real numbers still are", () => {
