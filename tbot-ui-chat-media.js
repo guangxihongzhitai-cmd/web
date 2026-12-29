@@ -1,7 +1,6 @@
 (function (root) {
   "use strict";
   var thumbs = new Map();
-  var full = new Map();
   var observer = null;
   var observed = new Map();
   var queue = [];
@@ -150,75 +149,6 @@
     return url;
   }
 
-  function getFull(url) {
-    var existing = full.get(url);
-    if (existing) return existing.promise;
-    var entry = {url: "", size: 0, created: Date.now()};
-    entry.promise = download(url, 0).then(function (blob) {
-      entry.url = URL.createObjectURL(blob);
-      entry.size = blob.size;
-      entry.created = Date.now();
-      return entry.url;
-    }).catch(function (error) {
-      if (full.get(url) === entry) full.delete(url);
-      throw error;
-    });
-    full.set(url, entry);
-    // Release older full-file blobs only after giving opened tabs time to read them.
-    var total = 0;
-    full.forEach(function (item) { total += item.size; });
-    full.forEach(function (item, key) {
-      if (key !== url && total > 24 * 1024 * 1024 && item.url && Date.now() - item.created > 120000) {
-        var used = Array.from(document.querySelectorAll("video,img,a")).some(function (node) {
-          return node.getAttribute("src") === item.url || node.getAttribute("href") === item.url;
-        });
-        if (!used) { URL.revokeObjectURL(item.url); full.delete(key); total -= item.size; }
-      }
-    });
-    return entry.promise;
-  }
-
-  function openAttachment(event, link, url, holder, label) {
-    if (event.defaultPrevented || event.button > 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    var cached = full.get(url);
-    if (cached && cached.url && link.href === cached.url) {
-      root.open(cached.url, "_blank", "noopener,noreferrer");
-      return;
-    }
-    if (link.getAttribute("data-loading") === "1") return;
-    // Open synchronously so mobile browsers retain the user's tap.
-    var popup = root.open("about:blank", "_blank");
-    if (popup) {
-      try { popup.opener = null; } catch (e) {}
-    }
-    link.setAttribute("data-loading", "1");
-    var oldStatus = holder.querySelector(".client-message-media-status");
-    if (oldStatus) oldStatus.remove();
-    getFull(url).then(function (blobUrl) {
-      link.setAttribute("data-loading", "0");
-      link.href = blobUrl;
-      if (popup && !popup.closed) {
-        popup.location.replace(blobUrl);
-      } else {
-        var status = document.createElement("div");
-        status.className = "client-message-media-status";
-        status.appendChild(anchor(blobUrl, "Open " + label, ""));
-        holder.appendChild(status);
-      }
-    }).catch(function () {
-      link.setAttribute("data-loading", "0");
-      if (popup && !popup.closed) popup.close();
-      var status = document.createElement("div");
-      status.className = "client-message-media-status";
-      status.textContent = "Could not open attachment. ";
-      var retry = button("Retry");
-      retry.addEventListener("click", function () { link.click(); });
-      status.appendChild(retry);
-      holder.appendChild(status);
-    });
-  }
-
   function render(parent, media, resolveUrl) {
     if (!parent || !Array.isArray(media) || !media.length) return;
     var box = document.createElement("div");
@@ -253,14 +183,6 @@
         var original = anchor(url, "Open image", "");
         original.style.cssText = "display:none;font-size:12px";
         holder.appendChild(original);
-
-        function attachOpen(link) {
-          link.addEventListener("click", function (event) {
-            openAttachment(event, link, url, holder, "image");
-          });
-        }
-        attachOpen(frame);
-        attachOpen(original);
 
         function show(src) {
           frame.textContent = "";
@@ -346,38 +268,38 @@
         holder.appendChild(name);
         var play = button("▶ Play video");
         holder.appendChild(play);
+        var fallback = anchor(url, "Open video", "client-message-attachment");
+        fallback.style.cssText = "display:block;margin:8px 0 0;font-size:14px;color:var(--blue,#1769aa)";
+        holder.appendChild(fallback);
         play.addEventListener("click", function () {
-          play.disabled = true;
-          play.textContent = "Loading video…";
-          getFull(url).then(function (src) {
-            var video = document.createElement("video");
-            video.className = "client-message-media";
-            video.controls = true;
-            video.playsInline = true;
-            video.preload = "metadata";
-            video.style.cssText = "display:block;width:100%;max-width:420px;max-height:420px";
-            video.src = src;
-            if (play.parentNode) play.parentNode.replaceChild(video, play);
-            video.addEventListener("error", function () {
-              full.delete(url);
-              video.replaceWith(play);
-              play.disabled = false;
-              play.textContent = "Retry playing video";
-            }, {once: true});
+          var video = document.createElement("video");
+          video.className = "client-message-media";
+          video.controls = true;
+          video.playsInline = true;
+          video.setAttribute("controls", "");
+          video.setAttribute("playsinline", "");
+          video.setAttribute("webkit-playsinline", "");
+          video.preload = "metadata";
+          video.style.cssText = "display:block;width:100%;max-width:420px;max-height:420px";
+          video.addEventListener("error", function () {
+            video.replaceWith(play);
+            play.disabled = false;
+            play.textContent = "Retry playing video";
+          }, {once: true});
+          if (play.parentNode) play.parentNode.replaceChild(video, play);
+          fallback.style.display = "block";
+          fallback.style.marginLeft = "0";
+          video.src = url;
+          // Call play during the tap itself so iOS Safari retains user activation.
+          try {
             var playing = video.play();
             if (playing && playing.catch) playing.catch(function () {});
-          }).catch(function () {
-            play.disabled = false;
-            play.textContent = "Could not load video. Retry";
-          });
+          } catch (e) {}
         });
       } else {
         var link = anchor(url, label, "client-message-attachment");
         link.setAttribute("rel", "noopener noreferrer");
         holder.appendChild(link);
-        link.addEventListener("click", function (event) {
-          openAttachment(event, link, url, holder, "document");
-        });
       }
       box.appendChild(holder);
     });
