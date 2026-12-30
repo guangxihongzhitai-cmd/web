@@ -40,7 +40,7 @@ test("health page keeps the existing controls and adds Download below them", () 
   const consoles = health.indexOf("desk-consoles");
   const download = health.indexOf('id="desk-usb-download"');
   assert.ok(consoles >= 0 && download > consoles);
-  assert.match(health, /href="\.\/downloads\/AWSTBot-USB-Phone-Control\.zip\?v=20261230-usb5"/);
+  assert.match(health, /href="\.\/downloads\/AWSTBot-USB-Phone-Control\.zip\?v=20261230-usb6"/);
   assert.match(health, />Download</);
   assert.match(health, /id="desk-usb-download" class="desk-action"/);
   assert.match(health, /Install-AWSTBotUsbPhone\.cmd/);
