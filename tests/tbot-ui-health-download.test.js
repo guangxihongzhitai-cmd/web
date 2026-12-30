@@ -21,6 +21,8 @@ test("health page keeps the existing controls and adds Download below them", () 
   assert.match(health, /href="\.\/downloads\/AWSTBot-USB-Phone-Control\.zip"/);
   assert.match(health, />Download</);
   assert.match(health, /id="desk-usb-download" class="desk-action"/);
+  assert.match(health, /Install-AWSTBotUsbPhone\.cmd/);
+  assert.match(health, /Python 3 and adb must already be on that computer/);
 });
 
 test("the download zip is present and has no token file", () => {
@@ -29,4 +31,7 @@ test("the download zip is present and has no token file", () => {
   const buf = fs.readFileSync(zip);
   assert.equal(buf.subarray(0, 2).toString(), "PK");
   assert.equal(buf.includes(Buffer.from("bridge.token")), false);
+  assert.equal(buf.includes(Buffer.from("Install-AWSTBotUsbPhone.cmd")), true);
+  assert.equal(buf.includes(Buffer.from("usb_phone_bridge.py")), true);
+  assert.equal(buf.includes(Buffer.from("hzt_clip.jar")), true);
 });
