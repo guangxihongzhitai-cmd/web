@@ -1,7 +1,29 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
+
+const PRIVATE_WHATSAPP_SHA256 = new Set([
+  "9adee3c1905c036cf934de4512b8b00451355a264a3356e0c7d65ac20fef37cf",
+  "874f490f14ad6860663556793cc00ed096b85fbfbf9bf2351b4c58c2fa16125e",
+]);
+
+function containsPrivateWhatsapp(buf) {
+  const text = buf.toString("latin1");
+  const sources = text.match(/[0-9]+/g) || [];
+  sources.push(text.replace(/[^0-9]/g, ""));
+  for (const source of sources) {
+    for (let start = 0; start < source.length; start += 1) {
+      const limit = Math.min(source.length, start + 16);
+      for (let end = start + 8; end <= limit; end += 1) {
+        const digest = crypto.createHash("sha256").update(source.slice(start, end), "ascii").digest("hex");
+        if (PRIVATE_WHATSAPP_SHA256.has(digest)) return true;
+      }
+    }
+  }
+  return false;
+}
 
 const html = fs.readFileSync(path.join(__dirname, "../tbot-ui.html"), "utf8");
 const health = html.slice(html.indexOf('data-panel="health"'), html.indexOf('data-panel="talk"'));
@@ -18,7 +40,7 @@ test("health page keeps the existing controls and adds Download below them", () 
   const consoles = health.indexOf("desk-consoles");
   const download = health.indexOf('id="desk-usb-download"');
   assert.ok(consoles >= 0 && download > consoles);
-  assert.match(health, /href="\.\/downloads\/AWSTBot-USB-Phone-Control\.zip\?v=20261230-usb2"/);
+  assert.match(health, /href="\.\/downloads\/AWSTBot-USB-Phone-Control\.zip\?v=20261230-usb5"/);
   assert.match(health, />Download</);
   assert.match(health, /id="desk-usb-download" class="desk-action"/);
   assert.match(health, /Install-AWSTBotUsbPhone\.cmd/);
@@ -34,4 +56,6 @@ test("the download zip is present and has no token file", () => {
   assert.equal(buf.includes(Buffer.from("Install-AWSTBotUsbPhone.cmd")), true);
   assert.equal(buf.includes(Buffer.from("usb_phone_bridge.py")), true);
   assert.equal(buf.includes(Buffer.from("hzt_clip.jar")), true);
+  assert.equal(containsPrivateWhatsapp(buf), false);
 });
+
