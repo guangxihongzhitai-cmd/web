@@ -51,35 +51,35 @@
       putzmeister: GAL + "putzmeister-isuzu-46m-left-front.jpg",
     },
     gallery: [
-      /* Pump trucks */
-      GAL + "sany-60m-left-front.jpg",
-      GAL + "sany-47m-left-front.jpg",
-      GAL + "putzmeister-isuzu-46m-left-front.jpg",
-      GAL + "putzmeister-fleet-front.jpg",
-      GAL + "liugong-sitrak-56m-left-front.jpg",
-      GAL + "liugong-sitrak-56m-right-front.jpg",
-      GAL + "zoomlion-sitrak-56m-left-front.jpg",
-      GAL + "zoomlion-sitrak-51m-left-front.jpg",
-      GAL + "zoomlion-sitrak-38m-left-side.jpg",
-      GAL + "zoomlion-faw-47m-left-front.jpg",
-      GAL + "xcmg-xr460e-side.jpg",
-      GAL + "xcmg-xr460e-rear-side.jpg",
+      /* Pump trucks — example photos, not unit-page listings unless a listing says so */
+      { src: GAL + "sany-60m-left-front.jpg", alt: "SANY concrete pump truck on Mercedes-Benz chassis — example photo", w: 1920, h: 1440 },
+      { src: GAL + "sany-47m-left-front.jpg", alt: "SANY 47m concrete pump truck on Isuzu chassis", w: 1920, h: 1440 },
+      { src: GAL + "putzmeister-isuzu-46m-left-front.jpg", alt: "Putzmeister concrete pump truck on Isuzu chassis — example photo", w: 1440, h: 1920 },
+      { src: GAL + "putzmeister-fleet-front.jpg", alt: "Putzmeister concrete pump trucks in the yard — example photo", w: 1920, h: 1440 },
+      { src: GAL + "liugong-sitrak-56m-left-front.jpg", alt: "LiuGong concrete pump truck on Sitrak chassis, left front — example photo", w: 1920, h: 1440 },
+      { src: GAL + "liugong-sitrak-56m-right-front.jpg", alt: "LiuGong concrete pump truck on Sitrak chassis, right front — example photo", w: 1920, h: 1440 },
+      { src: GAL + "zoomlion-sitrak-56m-left-front.jpg", alt: "Zoomlion concrete pump truck on Sitrak chassis — example photo", w: 1440, h: 1920 },
+      { src: GAL + "zoomlion-sitrak-51m-left-front.jpg", alt: "Zoomlion concrete pump truck on Sitrak chassis, left front — example photo", w: 1920, h: 1440 },
+      { src: GAL + "zoomlion-sitrak-38m-left-side.jpg", alt: "Zoomlion concrete pump truck on Sitrak chassis, left side — example photo", w: 1920, h: 1440 },
+      { src: GAL + "zoomlion-faw-47m-left-front.jpg", alt: "Zoomlion concrete pump truck on FAW chassis — example photo", w: 1440, h: 1920 },
+      { src: GAL + "xcmg-xr460e-side.jpg", alt: "XCMG XR460E rotary drilling rig side view", w: 1707, h: 1280 },
+      { src: GAL + "xcmg-xr460e-rear-side.jpg", alt: "XCMG XR460E rotary drilling rig rear side", w: 1707, h: 1280 },
       /* Bigtree — excavators / loaders / rollers / yards */
-      BIG + "liugong-920e-excavator-side.jpg",
-      BIG + "liugong-920e-excavator-transport-side.jpg",
-      BIG + "liugong-920e-excavator-transport-side1.jpg",
-      BIG + "liebherr-he1430r-excavator-side.jpg",
-      BIG + "liugong-excavator-yard-rear.jpg",
-      BIG + "xcmg-loader-liugong-excavator-yard.jpg",
-      BIG + "xcmg-lw500hv-left-front.jpg",
-      BIG + "xcmg-lw550hv-left-front.jpg",
-      BIG + "xcmg-loader-yard-side.jpg",
-      BIG + "liugong-loader-left-front.jpg",
-      BIG + "sdlg-l956he-side.jpg",
-      BIG + "sdlg-l968f-left-front.jpg",
-      BIG + "sem-loader-transport-side.jpg",
-      BIG + "sany-shantui-xcmg-roller-side.jpg",
-      BIG + "sany-shantui-xcmg-roller-left-front.jpg",
+      { src: BIG + "liugong-920e-excavator-side.jpg", alt: "LiuGong 920E excavator side view", w: 608, h: 1080 },
+      { src: BIG + "liugong-920e-excavator-transport-side.jpg", alt: "LiuGong 920E excavator on transport, side view", w: 960, h: 1280 },
+      { src: BIG + "liugong-920e-excavator-transport-side1.jpg", alt: "LiuGong 920E excavator on transport, alternate side view", w: 960, h: 1280 },
+      { src: BIG + "liebherr-he1430r-excavator-side.jpg", alt: "Liebherr excavator side view", w: 1080, h: 810 },
+      { src: BIG + "liugong-excavator-yard-rear.jpg", alt: "LiuGong excavator in the yard, rear view", w: 488, h: 1080 },
+      { src: BIG + "xcmg-loader-liugong-excavator-yard.jpg", alt: "XCMG loader and LiuGong excavator in the yard", w: 1080, h: 810 },
+      { src: BIG + "xcmg-lw500hv-left-front.jpg", alt: "XCMG LW500HV wheel loader left front", w: 1080, h: 810 },
+      { src: BIG + "xcmg-lw550hv-left-front.jpg", alt: "XCMG LW550HV wheel loader left front", w: 1080, h: 810 },
+      { src: BIG + "xcmg-loader-yard-side.jpg", alt: "XCMG loader yard side view", w: 1080, h: 810 },
+      { src: BIG + "liugong-loader-left-front.jpg", alt: "LiuGong wheel loader left front", w: 1080, h: 810 },
+      { src: BIG + "sdlg-l956he-side.jpg", alt: "SDLG wheel loader side view", w: 1080, h: 608 },
+      { src: BIG + "sdlg-l968f-left-front.jpg", alt: "SDLG wheel loader left front", w: 1080, h: 810 },
+      { src: BIG + "sem-loader-transport-side.jpg", alt: "SEM wheel loader on transport, side view", w: 1080, h: 608 },
+      { src: BIG + "sany-shantui-xcmg-roller-side.jpg", alt: "Road roller side view in the yard", w: 1080, h: 810 },
+      { src: BIG + "sany-shantui-xcmg-roller-left-front.jpg", alt: "Road roller left front in the yard", w: 1080, h: 810 },
     ],
     videos: [
       {
@@ -97,6 +97,16 @@
     if (!el || !path) return;
     var url = hztSrc(path);
     el.setAttribute("src", url);
+    if (el.getAttribute("srcset")) {
+      el.removeAttribute("srcset");
+    }
+    var pic = el.parentElement;
+    if (pic && pic.tagName === "PICTURE") {
+      var source = pic.querySelector('source[type="image/webp"]');
+      if (source) {
+        source.setAttribute("srcset", hztSrc(path.replace(/\.jpe?g$/i, ".webp")));
+      }
+    }
     el.onerror = function () {
       this.onerror = null;
       this.src = hztSrc(global.HZT_MEDIA.fallback);
@@ -106,18 +116,30 @@
   function renderGallery() {
     var galleryEl = document.getElementById("media-gallery");
     if (!galleryEl || !global.HZT_MEDIA.gallery) return;
+    if (galleryEl.children.length) return;
     galleryEl.innerHTML = global.HZT_MEDIA.gallery
-      .map(function (path, i) {
+      .map(function (item) {
+        var path = typeof item === "string" ? item : item.src;
+        var alt = typeof item === "string" ? "Equipment photo" : item.alt;
         var url = hztSrc(path);
+        var webp = hztSrc(path.replace(/\.jpe?g$/i, ".webp"));
+        var dims =
+          item && item.w && item.h
+            ? ' width="' + item.w + '" height="' + item.h + '"'
+            : "";
         return (
           '<a href="' +
           url +
           '" class="gallery-item reveal" target="_blank" rel="noopener">' +
-          '<img src="' +
+          '<picture><source type="image/webp" srcset="' +
+          webp +
+          '" /><img src="' +
           url +
-          '" alt="Equipment photo ' +
-          (i + 1) +
-          '" loading="lazy" />' +
+          '" alt="' +
+          alt +
+          '" loading="lazy"' +
+          dims +
+          " /></picture>" +
           "</a>"
         );
       })

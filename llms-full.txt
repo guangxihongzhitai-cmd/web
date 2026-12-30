@@ -32,6 +32,19 @@ Do not invent stock, boom lengths, hours, prices, certifications, rankings, or r
 
 ## Published unit pages
 Inventory changes — ask for current availability. Hours are not published — ask. Chassis and year are listed only where the unit page publishes them.
+A unit page shows a machine photo only when that photo was verified as the same unit. Pages that currently show a verified photo:
+- https://www.hongzhtaichina.com/listings/zoomlion-38m-sitrak-2021/ — Zoomlion 38m on Sitrak chassis, 2021
+- https://www.hongzhtaichina.com/listings/zoomlion-43m-faw/ — Zoomlion 43m on FAW chassis
+- https://www.hongzhtaichina.com/listings/zoomlion-43m-sitrak-2023/ — Zoomlion 43m on Sitrak chassis, 2023
+- https://www.hongzhtaichina.com/listings/putzmeister-46m-2010/ — Putzmeister 46m, 2010
+- https://www.hongzhtaichina.com/listings/putzmeister-46m-isuzu/ — Putzmeister 46m on Isuzu chassis
+- https://www.hongzhtaichina.com/listings/zoomlion-47m-faw-2021/ — Zoomlion 47m on FAW chassis, 2021
+- https://www.hongzhtaichina.com/listings/sany-47m-isuzu/ — SANY 47m on Isuzu chassis
+- https://www.hongzhtaichina.com/listings/zoomlion-50m-sitrak-2021/ — Zoomlion 50m on Sitrak chassis, 2021
+- https://www.hongzhtaichina.com/listings/zoomlion-51m-sitrak-2023/ — Zoomlion 51m on Sitrak chassis, 2023
+- https://www.hongzhtaichina.com/listings/zoomlion-59m-sitrak-2022/ — Zoomlion ~59m on Sitrak chassis, 2022
+- https://www.hongzhtaichina.com/listings/zoomlion-62m-sitrak-2022/ — Zoomlion ~62m on Sitrak chassis, 2022
+These published unit pages do not show a machine photo: Zoomlion 40m FAW, Zoomlion 44m 2022, and Zoomlion 49m Sitrak 2022. Ask for current photos of the unit you mean. Gallery photos on the homepage are example photos, not a substitute for a unit page.
 
 Unit | Brand | Boom | Chassis | Year | Hours | URL
 Used Zoomlion 38m concrete pump truck (Sitrak, 2021) | Zoomlion | 38m | Sitrak | 2021 | Ask | https://www.hongzhtaichina.com/listings/zoomlion-38m-sitrak-2021/
