@@ -120,6 +120,14 @@ body.tbot-ui-page #desk-duty-cursor-model{min-width:108px;min-height:32px;paddin
 body.tbot-ui-page #desk-duty-cursor-model:disabled{opacity:.6;cursor:wait}
 body.tbot-ui-page .desk-consoles{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 body.tbot-ui-page .desk-usb-download{padding:16px 24px 24px}
+body.tbot-ui-page #desk-usb-download{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:34px;
+  padding:8px 12px;
+  text-decoration:none;
+}
 body.tbot-ui-page .desk-console{
   display:inline-flex;
   align-items:center;
