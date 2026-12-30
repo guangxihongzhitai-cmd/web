@@ -984,6 +984,16 @@ a.brand-item {
   color: var(--hzt-white);
 }
 
+.tbot-chat-logo {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  object-fit: contain;
+  object-position: center;
+  background: transparent;
+}
+
 .tbot-chat-body {
   display: flex;
   flex: 1 1 auto;
