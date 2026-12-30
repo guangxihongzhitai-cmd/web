@@ -18,7 +18,7 @@ test("health page keeps the existing controls and adds Download below them", () 
   const consoles = health.indexOf("desk-consoles");
   const download = health.indexOf('id="desk-usb-download"');
   assert.ok(consoles >= 0 && download > consoles);
-  assert.match(health, /href="\.\/downloads\/AWSTBot-USB-Phone-Control\.zip\?v=20261230-usb3"/);
+  assert.match(health, /href="\.\/downloads\/AWSTBot-USB-Phone-Control\.zip\?v=20261230-usb4"/);
   assert.match(health, />Download</);
   assert.match(health, /id="desk-usb-download" class="desk-action"/);
   assert.match(health, /Install-AWSTBotUsbPhone\.cmd/);
@@ -35,3 +35,4 @@ test("the download zip is present and has no token file", () => {
   assert.equal(buf.includes(Buffer.from("usb_phone_bridge.py")), true);
   assert.equal(buf.includes(Buffer.from("hzt_clip.jar")), true);
 });
+
