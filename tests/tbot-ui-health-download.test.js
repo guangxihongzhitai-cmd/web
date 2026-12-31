@@ -1,6 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
+const { execFileSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 
@@ -40,7 +41,7 @@ test("health page keeps the existing controls and adds Download below them", () 
   const consoles = health.indexOf("desk-consoles");
   const download = health.indexOf('id="desk-usb-download"');
   assert.ok(consoles >= 0 && download > consoles);
-  assert.match(health, /href="\.\/downloads\/AWSTBot-USB-Phone-Control\.zip\?v=20261230-usb6"/);
+  assert.match(health, /href="\.\/downloads\/AWSTBot-USB-Phone-Control\.zip\?v=20261231-usb7"/);
   assert.match(health, />Download</);
   assert.match(health, /id="desk-usb-download" class="desk-action"/);
   assert.match(health, /Install-AWSTBotUsbPhone\.cmd/);
@@ -55,7 +56,14 @@ test("the download zip is present and has no token file", () => {
   assert.equal(buf.includes(Buffer.from("bridge.token")), false);
   assert.equal(buf.includes(Buffer.from("Install-AWSTBotUsbPhone.cmd")), true);
   assert.equal(buf.includes(Buffer.from("usb_phone_bridge.py")), true);
+  assert.equal(buf.includes(Buffer.from("usb_ocr.ps1")), true);
   assert.equal(buf.includes(Buffer.from("hzt_clip.jar")), true);
+  const bridge = execFileSync("unzip", ["-p", zip, "AWSTBot-USB-Phone-Control/scripts/windows/usb_phone_bridge.py"]);
+  const installer = execFileSync("unzip", ["-p", zip, "AWSTBot-USB-Phone-Control/AWSTBotUsbPhone.py"], { encoding: "utf8" });
+  assert.equal(bridge.includes(Buffer.from("ocr_screencap")), true);
+  assert.match(installer, /bridge_restarted/);
+  const extracted = execFileSync("unzip", ["-p", zip]);
   assert.equal(containsPrivateWhatsapp(buf), false);
+  assert.equal(containsPrivateWhatsapp(extracted), false);
 });
 
