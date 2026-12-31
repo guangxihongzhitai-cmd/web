@@ -28,7 +28,11 @@ test("VPN page lists Xray accounts and does not restore the Tailscale table", ()
   assert.match(html, /colspan="8"/);
   assert.doesNotMatch(html, /Tailscale network/);
   assert.match(html, /tbot-ui-vpn\.js\?v=20261229-en6/);
-  assert.match(html, /tbot-ui-modules\.css\?v=20261229-en6/);
+  assert.match(html, /tbot-ui-modules\.css\?v=20261231-vpn1/);
+  assert.match(html, /id="vpn-v2rayn-download"/);
+  assert.match(html, /id="vpn-v2rayn-download"[^>]*>Download</);
+  assert.match(html, /https:\/\/github\.com\/2dust\/v2rayN\/releases\/latest\/download\/v2rayN-windows-64\.zip/);
+  assert.match(css, /\.client-toolbar a\.module-action/);
   assert.match(html, /Lightsail remaining/);
   assert.match(html, /vpn-transfer-remaining/);
   assert.match(vpn, /vpn-transfer-remaining/);
