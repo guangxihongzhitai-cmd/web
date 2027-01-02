@@ -41,11 +41,12 @@ test("health page keeps the existing controls and adds Download below them", () 
   const consoles = health.indexOf("desk-consoles");
   const download = health.indexOf('id="desk-usb-download"');
   assert.ok(consoles >= 0 && download > consoles);
-  assert.match(health, /href="\.\/downloads\/AWSTBot-USB-Phone-Control\.zip\?v=20261231-usb8"/);
+  assert.match(health, /href="\.\/downloads\/AWSTBot-USB-Phone-Control\.zip\?v=20270102-usb9"/);
   assert.match(health, />Download</);
   assert.match(health, /id="desk-usb-download" class="desk-action"/);
   assert.match(health, /Install-AWSTBotUsbPhone\.cmd/);
   assert.match(health, /Python 3 and adb must already be on that computer/);
+  assert.match(health, /auto-starts the private tunnel/);
 });
 
 test("the download zip is present and has no token file", () => {
@@ -58,12 +59,31 @@ test("the download zip is present and has no token file", () => {
   assert.equal(buf.includes(Buffer.from("usb_phone_bridge.py")), true);
   assert.equal(buf.includes(Buffer.from("usb_ocr.ps1")), true);
   assert.equal(buf.includes(Buffer.from("hzt_clip.jar")), true);
-  const bridge = execFileSync("unzip", ["-p", zip, "AWSTBot-USB-Phone-Control/scripts/windows/usb_phone_bridge.py"]);
-  const installer = execFileSync("unzip", ["-p", zip, "AWSTBot-USB-Phone-Control/AWSTBotUsbPhone.py"], { encoding: "utf8" });
+  const bridge = zipRead(zip, "AWSTBot-USB-Phone-Control/scripts/windows/usb_phone_bridge.py");
+  const installer = zipRead(zip, "AWSTBot-USB-Phone-Control/AWSTBotUsbPhone.py").toString("utf8");
   assert.equal(bridge.includes(Buffer.from("ocr_screencap")), true);
   assert.match(installer, /bridge_restarted/);
-  const extracted = execFileSync("unzip", ["-p", zip]);
+  assert.match(installer, /def ensure_link/);
+  assert.match(installer, /def watch_link/);
+  assert.match(installer, /ServerAliveInterval=30/);
+  const extracted = zipReadAll(zip);
   assert.equal(containsPrivateWhatsapp(buf), false);
   assert.equal(containsPrivateWhatsapp(extracted), false);
 });
+
+function zipRead(zip, member) {
+  try {
+    return execFileSync("unzip", ["-p", zip, member]);
+  } catch (err) {
+    return execFileSync("python", ["-c", "import sys,zipfile; sys.stdout.buffer.write(zipfile.ZipFile(sys.argv[1]).read(sys.argv[2]))", zip, member]);
+  }
+}
+
+function zipReadAll(zip) {
+  try {
+    return execFileSync("unzip", ["-p", zip]);
+  } catch (err) {
+    return execFileSync("python", ["-c", "import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]);\n[sys.stdout.buffer.write(z.read(n)) for n in z.namelist()]", zip]);
+  }
+}
 
